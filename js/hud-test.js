@@ -23,39 +23,71 @@
     g.fillText(str, x, y);
   }
 
-  function hudPanel(x, y, w, h, accent){
-    const cut=8;
-    g.save();
+  function pixelPath(x, y, w, h, cut){
     g.beginPath();
     g.moveTo(x+cut,y); g.lineTo(x+w-cut,y); g.lineTo(x+w,y+cut);
     g.lineTo(x+w,y+h-cut); g.lineTo(x+w-cut,y+h); g.lineTo(x+cut,y+h);
     g.lineTo(x,y+h-cut); g.lineTo(x,y+cut); g.closePath();
-    const bg=g.createLinearGradient(x,y,x,y+h);
-    bg.addColorStop(0,'rgba(25,38,53,0.34)');
-    bg.addColorStop(0.55,'rgba(8,14,24,0.2)');
-    bg.addColorStop(1,'rgba(4,8,15,0.3)');
-    g.fillStyle=bg; g.fill();
-    g.strokeStyle=accent; g.lineWidth=1; g.globalAlpha=0.58; g.stroke();
-    g.globalAlpha=0.28; g.fillStyle=accent; g.fillRect(x+cut,y+2,w-cut*2,1);
-    g.globalAlpha=0.65; g.strokeStyle='#ffffff'; g.lineWidth=1;
-    const c=7;
-    g.beginPath();
-    g.moveTo(x+3,y+c+3); g.lineTo(x+3,y+3); g.lineTo(x+c+3,y+3);
-    g.moveTo(x+w-c-3,y+h-3); g.lineTo(x+w-3,y+h-3); g.lineTo(x+w-3,y+h-c-3);
-    g.stroke(); g.restore();
   }
 
-  function segmentedBar(x,y,w,h,value,max,color){
+  function hudPanel(x, y, w, h, accent, opts){
+    opts = opts || {};
+    const cut = opts.cut || 8;
+    g.save();
+    pixelPath(x+3, y+4, w, h, cut);
+    g.fillStyle = 'rgba(0,0,0,0.34)';
+    g.fill();
+
+    pixelPath(x, y, w, h, cut);
+    const bg = g.createLinearGradient(x, y, x, y+h);
+    bg.addColorStop(0, 'rgba(20,34,48,0.94)');
+    bg.addColorStop(0.48, 'rgba(8,15,26,0.88)');
+    bg.addColorStop(1, 'rgba(3,7,13,0.94)');
+    g.fillStyle = bg; g.fill();
+
+    g.globalAlpha = 0.92;
+    g.strokeStyle = '#07101c'; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = accent; g.lineWidth = 1; g.stroke();
+
+    g.globalAlpha = 0.22;
+    g.fillStyle = '#ffffff'; g.fillRect(x+cut, y+2, Math.max(0, w-cut*2), 2);
+    g.globalAlpha = 0.5;
+    g.fillStyle = accent; g.fillRect(x+cut+2, y+h-4, Math.max(0, w-cut*2-4), 2);
+
+    g.globalAlpha = 0.2;
+    g.fillStyle = '#9fefff';
+    for(let sx=x+13; sx<x+w-14; sx+=14) g.fillRect(sx, y+h-7, 5, 1);
+    g.restore();
+  }
+
+  function drawMiniLabel(label, x, y, color, align){
+    g.font = 'bold '+Math.round(7*0.65)+'px "Press Start 2P","LanaPixel","Courier New",monospace';
+    g.textAlign = align || 'left';
+    g.fillStyle = color || '#7f95a8';
+    g.fillText(label, x, y);
+  }
+
+  function drawStatusPip(x, y, active, color){
+    g.fillStyle = active ? color : 'rgba(70,84,100,0.55)';
+    g.fillRect(x, y, 7, 7);
+    if(active){ g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(x+1, y+1, 5, 1); }
+  }
+
+  function segmentedBar(x,y,w,h,value,max,color,segments){
     const ratio=max>0?Math.max(0,Math.min(1,value/max)):0;
-    const segments=16, gap=2;
-    g.fillStyle='rgba(5,8,14,0.42)'; g.fillRect(x-1,y-1,w+2,h+2);
+    segments = segments || 16;
+    const gap=2;
+    g.save();
+    g.fillStyle='rgba(0,0,0,0.5)'; g.fillRect(x-2,y-2,w+4,h+4);
+    g.strokeStyle='rgba(160,205,225,0.24)'; g.strokeRect(x-1.5,y-1.5,w+3,h+3);
     for(let i=0;i<segments;i++){
-      const sx=x+i*w/segments, sw=w/segments-gap;
+      const sx=Math.round(x+i*w/segments), sw=Math.max(1,Math.floor(w/segments-gap));
       const active=(i+0.5)/segments<=ratio;
-      g.fillStyle=active?color:'rgba(80,90,105,0.28)';
+      g.fillStyle=active?color:'rgba(73,86,101,0.34)';
       g.fillRect(sx,y,sw,h);
-      if(active){g.globalAlpha=0.42;g.fillStyle='#fff';g.fillRect(sx+1,y+1,Math.max(0,sw-2),2);g.globalAlpha=1;}
+      if(active){g.globalAlpha=0.38;g.fillStyle='#fff';g.fillRect(sx+1,y+1,Math.max(0,sw-2),2);g.globalAlpha=1;}
     }
+    g.restore();
   }
 
   function drawHudRailSection(x,y,w,h,accent){
@@ -253,69 +285,85 @@
       weaponAccent = '#ff4d58';
 
     const right = VW-18;
-    const railX = VW-206;
     const lastLife = G.lives===0;
     const pulse = lastLife ? 0.4+Math.abs(Math.sin(G.time*6))*0.6 : 0;
 
     g.save();
-    g.globalAlpha=0.84;
-    g.fillStyle='rgba(3,7,13,0.88)';
-    g.fillRect(railX,0,206,126);
+
+    // Professional arcade HUD: a compact top-right tactical module that keeps
+    // the field readable while separating score, vitals, ammo, and inventory.
+    const cardX = VW-252, cardY = 10, cardW = 234, cardH = 122;
+    hudPanel(cardX, cardY, cardW, cardH, weaponAccent, {cut:10});
+
     if(lastLife){
-      g.fillStyle='rgba(255,40,28,'+(0.07+pulse*0.10).toFixed(3)+')';
-      g.fillRect(railX,0,206,126);
+      g.globalAlpha = 0.95;
+      g.fillStyle='rgba(255,40,28,'+(0.06+pulse*0.13).toFixed(3)+')';
+      pixelPath(cardX+2, cardY+2, cardW-4, cardH-4, 8); g.fill();
     }
-    g.fillStyle='#d7a719'; g.fillRect(railX,0,9,126);
-    g.fillStyle='#ffe04f'; g.fillRect(railX+2,5,5,24);
-    g.fillStyle=weaponAccent; g.fillRect(railX+9,31,197,3);
-    g.fillStyle='rgba(255,255,255,0.18)'; g.fillRect(railX+9,0,197,1);
 
-    drawScoreIcon(railX+17,8);
-    text(String(G.score).padStart(7,'0'), right,22,13,'#ffe28a','right');
+    g.globalAlpha = 1;
+    g.fillStyle='#d7a719'; g.fillRect(cardX+9,cardY+8,5,cardH-16);
+    g.fillStyle='#ffe04f'; g.fillRect(cardX+9,cardY+12,5,22);
+    g.fillStyle=weaponAccent; g.fillRect(cardX+18,cardY+7,cardW-36,3);
+    g.fillStyle='rgba(255,255,255,0.16)'; g.fillRect(cardX+18,cardY+11,cardW-36,1);
 
-    drawWeaponIcon(railX+17,35,weaponAccent,p.inSlug?'rocket':p.weapon);
+    // Header: callsign + large score, shaped like an arcade cabinet marquee.
+    g.fillStyle='rgba(255,255,255,0.055)'; g.fillRect(cardX+20, cardY+17, cardW-40, 24);
+    g.fillStyle='rgba(0,0,0,0.32)'; g.fillRect(cardX+20, cardY+39, cardW-40, 2);
+    drawScoreIcon(cardX+26,cardY+21);
+    drawMiniLabel('RUNNER-01', cardX+48, cardY+24, '#8ca5b7');
+    text(String(G.score).padStart(7,'0'), right-8, cardY+35, 15, '#ffe28a','right');
+
+    // Vitals: five permanent sockets avoid layout shifting as lives change.
+    drawMiniLabel('ARMOR', cardX+25, cardY+56, lastLife ? '#ff9388' : '#8ca5b7');
+    for(let i=0;i<5;i++){
+      if(lastLife&&i===0) g.globalAlpha=0.38+Math.abs(Math.sin(G.time*7))*0.62;
+      drawPixelHeart(cardX+76+i*24, cardY+46, i < G.lives);
+      g.globalAlpha=1;
+    }
+
+    // Weapon bay with icon, ammo count, and remaining ammo/vehicle HP meter.
+    g.fillStyle='rgba(1,5,11,0.62)'; g.fillRect(cardX+20,cardY+70,cardW-40,28);
+    g.strokeStyle='rgba(150,220,240,0.18)'; g.strokeRect(cardX+20.5,cardY+70.5,cardW-41,27);
+    drawWeaponIcon(cardX+29,cardY+75,weaponAccent,p.inSlug?'rocket':p.weapon);
     if(p.inSlug){
-      text(tr('vehicle.weapon'),railX+48,46,10,weaponAccent);
-      text(String(p.inSlug.hp)+'/'+String(p.inSlug.maxHp),right,46,11,'#9aff8a','right');
+      text(tr('vehicle.weapon'),cardX+62,cardY+84,10,weaponAccent);
+      text(String(p.inSlug.hp)+'/'+String(p.inSlug.maxHp),right-10,cardY+84,12,'#9aff8a','right');
+      segmentedBar(cardX+62,cardY+90,cardW-91,5,p.inSlug.hp,p.inSlug.maxHp,'#9aff8a',18);
     } else {
       const weapon=WEAPONS[p.weapon];
       const ammo=p.weapon==='pistol'?'∞':String(Math.max(0,p.ammo));
-      text(tr(weapon.nameKey),railX+48,46,10,weaponAccent);
-      text(ammo,right,46,13,'#ffffff','right');
+      const lowAmmo = p.weapon!=='pistol' && p.ammo <= weapon.ammo * 0.2;
+      text(tr(weapon.nameKey),cardX+62,cardY+84,10,weaponAccent);
+      text(ammo,right-10,cardY+84,13,lowAmmo?'#ff9a8d':'#ffffff','right');
+      segmentedBar(cardX+62,cardY+90,cardW-91,5,p.weapon==='pistol'?1:p.ammo,p.weapon==='pistol'?1:weapon.ammo,lowAmmo?'#ff4d58':weaponAccent,18);
     }
 
+    // Bottom inventory bays: secondary item, extra-life coin progress, and
+    // status pips share one line so temporary pickups can sit below cleanly.
+    const bayY = cardY+104;
+    g.fillStyle='rgba(255,255,255,0.05)'; g.fillRect(cardX+20,bayY-6,62,17);
+    g.fillStyle='rgba(255,255,255,0.05)'; g.fillRect(cardX+88,bayY-6,74,17);
     const secondaryColor = p.jetpackT>0?'#ffb347':p.homingMissiles>0?'#68efff':'#9aff8a';
-    drawGrenadeIcon(railX+19,61,secondaryColor);
     const secondaryCount = p.inSlug?p.inSlug.hp:p.jetpackT>0?Math.ceil(p.jetpackT):(p.homingMissiles>0?p.homingMissiles:p.grenades);
-    text(p.jetpackT>0?'J':p.homingMissiles>0?'T':'G',railX+48,75,10,secondaryColor);
-    text(String(Math.max(0,secondaryCount)),railX+73,75,12,'#ffffff','right');
+    drawGrenadeIcon(cardX+24,bayY-4,secondaryColor);
+    text(p.jetpackT>0?'JET':p.homingMissiles>0?'TRK':'GRN',cardX+45,bayY+7,8,secondaryColor);
+    text(String(Math.max(0,secondaryCount)),cardX+78,bayY+7,9,'#ffffff','right');
 
-    const heartCount=Math.max(0,Math.min(5,G.lives));
-    for(let i=0;i<heartCount;i++){
-      if(lastLife&&i===0) g.globalAlpha=0.38+Math.abs(Math.sin(G.time*7))*0.62;
-      drawPixelHeart(right-18-i*22,61,true);
-      g.globalAlpha=0.84;
-    }
+    drawCoinIcon(cardX+92,bayY-4);
+    segmentedBar(cardX+113,bayY-2,46,6,G.coins,G.COINS_PER_LIFE,'#ffd700',10);
+    text(G.coins+'/'+G.COINS_PER_LIFE,cardX+183,bayY+7,8,'#ffd700','right');
+    drawMiniLabel('$'+String(G.globalCoins).padStart(6,'0'), right-10, cardY+120, '#9a8a55', 'right');
 
-    const coinProgress=Math.max(0,Math.min(1,G.coins/G.COINS_PER_LIFE));
-    const barX=railX+17,barY=86,barW=96,barH=13;
-    g.fillStyle='rgba(40,35,20,0.75)'; g.fillRect(barX,barY,barW,barH);
-    g.fillStyle='#d7a719'; g.fillRect(barX,barY,barW,barH);
-    g.fillStyle='#ffd700'; g.fillRect(barX,barY,Math.round(barW*coinProgress),barH);
-    g.fillStyle='rgba(255,255,255,0.28)'; g.fillRect(barX,barY,barW,2);
-    g.fillStyle='rgba(255,255,255,0.14)'; g.fillRect(barX+1,barY+barH-2,barW-2,1);
-    const coinStr=G.coins+'/'+G.COINS_PER_LIFE;
-    text(coinStr,barX+barW+7,barY+11,9,'#ffd700','left');
-    drawPixelHeart(barX+barW+7+Math.ceil(g.measureText(coinStr).width)+6,barY-2,true);
-
-    drawCoinIcon(railX+19,110);
-    text(tr('hud.coinsTotal'),railX+38,121,8,'#9a8a55','left');
-    text(String(G.globalCoins).padStart(6,'0'),right,121,10,'#ffd700','right');
+    drawStatusPip(cardX+190, bayY-3, p.jetpackT>0, '#ffb347');
+    drawStatusPip(cardX+202, bayY-3, p.homingMissiles>0, '#68efff');
+    drawStatusPip(cardX+214, bayY-3, G.godMode, '#9aff8a');
 
     if(lastLife){
+      text('CRITICAL', cardX+28, cardY+119, 7, '#ff9388', 'left');
       g.strokeStyle='rgba(255,60,45,'+pulse.toFixed(3)+')';
       g.lineWidth=3;
-      g.strokeRect(railX+1.5,1.5,203,123);
+      pixelPath(cardX+1.5,cardY+1.5,cardW-3,cardH-3,9); g.stroke();
     }
     g.restore();
 
@@ -339,19 +387,19 @@
       const pickup=G.pickups[0];
       const isWeapon=!!WEAPONS[pickup.type];
       const color=pickup.type==='homing'?'#68efff':pickup.type==='grenades'?'#9aff8a':'#ffe76a';
-      drawHudRailSection(VW-206,139,206,38,color);
-      if(isWeapon) drawWeaponIcon(VW-196,150,color,pickup.type);
-      else drawGrenadeIcon(VW-194,148,color);
+      drawHudRailSection(VW-252,143,234,38,color);
+      if(isWeapon) drawWeaponIcon(VW-242,154,color,pickup.type);
+      else drawGrenadeIcon(VW-240,152,color);
       const label=isWeapon?tr(WEAPONS[pickup.type].nameKey):(pickup.type==='homing'?tr('hud.guided',{count:10}):pickup.type==='jetpack'?tr('pickup.jetpack'):tr('hud.grenade',{count:6}));
-      text('> '+label,VW-165,163,10,color);
+      text('> '+label,VW-211,167,10,color);
       if(isWeapon) text(tr(WEAPONS[p.weapon].nameKey),VW-26,163,9,'#aeb8c2','right');
     }
 
     if(G.combo.t>0&&G.combo.n>=2){
       const comboY=G.pickups.length>0?183:139;
-      drawHudRailSection(VW-206,comboY,206,25,'#68efff');
-      text(tr('hud.chain',{count:G.combo.n}),VW-188,comboY+17,11,'#bcefff');
-      segmentedBar(VW-93,comboY+9,84,5,G.combo.t,2.2,'#58dfff');
+      drawHudRailSection(VW-252,comboY,234,25,'#68efff');
+      text(tr('hud.chain',{count:G.combo.n}),VW-234,comboY+17,11,'#bcefff');
+      segmentedBar(VW-113,comboY+9,90,5,G.combo.t,2.2,'#58dfff',14);
     }
 
     if(G.boss&&G.boss.state!=='enter'){
