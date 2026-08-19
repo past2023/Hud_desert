@@ -15,105 +15,487 @@
   // --- Text helpers (copied from game.js) ---
   function textScale(){ return 1; }
   function text(str, x, y, size, color, align, bold){
-    g.font = (bold===false?'':'bold ') + Math.round(size*0.65*textScale()) + 'px "Press Start 2P","LanaPixel","Courier New",monospace';
+    const isBold = bold!==false;
+    g.font = (isBold?'bold ':'') + Math.round(size*0.65*textScale()) + 'px "Press Start 2P","LanaPixel","Courier New",monospace';
     g.textAlign = align||'left';
-    g.fillStyle = '#000';
+    // Multi-layer shadow for better readability
+    g.fillStyle = 'rgba(0,0,0,0.8)';
+    g.fillText(str, x+1, y+1);
     g.fillText(str, x+2, y+2);
     g.fillStyle = color||'#fff';
     g.fillText(str, x, y);
   }
 
+  // --- Enhanced HUD Panel with modern retro styling ---
   function hudPanel(x, y, w, h, accent){
-    const cut=8;
+    const cut=10;
     g.save();
+    
+    // Outer glow
+    g.shadowColor = accent;
+    g.shadowBlur = 8;
+    
     g.beginPath();
     g.moveTo(x+cut,y); g.lineTo(x+w-cut,y); g.lineTo(x+w,y+cut);
     g.lineTo(x+w,y+h-cut); g.lineTo(x+w-cut,y+h); g.lineTo(x+cut,y+h);
     g.lineTo(x,y+h-cut); g.lineTo(x,y+cut); g.closePath();
+    
+    // Multi-layer gradient background
     const bg=g.createLinearGradient(x,y,x,y+h);
-    bg.addColorStop(0,'rgba(25,38,53,0.34)');
-    bg.addColorStop(0.55,'rgba(8,14,24,0.2)');
-    bg.addColorStop(1,'rgba(4,8,15,0.3)');
-    g.fillStyle=bg; g.fill();
-    g.strokeStyle=accent; g.lineWidth=1; g.globalAlpha=0.58; g.stroke();
-    g.globalAlpha=0.28; g.fillStyle=accent; g.fillRect(x+cut,y+2,w-cut*2,1);
-    g.globalAlpha=0.65; g.strokeStyle='#ffffff'; g.lineWidth=1;
-    const c=7;
+    bg.addColorStop(0,'rgba(18,28,45,0.92)');
+    bg.addColorStop(0.3,'rgba(12,18,30,0.88)');
+    bg.addColorStop(1,'rgba(8,14,24,0.95)');
+    g.fillStyle=bg; 
+    g.fill();
+    
+    // Inner bevel highlight
+    g.shadowBlur = 0;
+    g.strokeStyle='rgba(255,255,255,0.15)';
+    g.lineWidth=1;
     g.beginPath();
-    g.moveTo(x+3,y+c+3); g.lineTo(x+3,y+3); g.lineTo(x+c+3,y+3);
-    g.moveTo(x+w-c-3,y+h-3); g.lineTo(x+w-3,y+h-3); g.lineTo(x+w-3,y+h-c-3);
-    g.stroke(); g.restore();
+    g.moveTo(x+cut+2,y+2); g.lineTo(x+w-cut-2,y+2);
+    g.lineTo(x+w-2,y+cut+2);
+    g.stroke();
+    
+    // Main accent border
+    g.strokeStyle=accent; 
+    g.lineWidth=2; 
+    g.globalAlpha=0.85; 
+    g.stroke();
+    
+    // Top accent line with glow
+    g.globalAlpha=0.6; 
+    g.fillStyle=accent; 
+    g.fillRect(x+cut+3,y+4,w-cut*2-6,2);
+    
+    // Corner highlights
+    g.globalAlpha=0.9; 
+    g.strokeStyle='#ffffff'; 
+    g.lineWidth=1.5;
+    const c=9;
+    g.beginPath();
+    g.moveTo(x+4,y+c+4); g.lineTo(x+4,y+4); g.lineTo(x+c+4,y+4);
+    g.moveTo(x+w-c-4,y+h-4); g.lineTo(x+w-4,y+h-4); g.lineTo(x+w-4,y+h-c-4);
+    g.stroke();
+    
+    // Scanline effect
+    g.globalAlpha=0.06;
+    g.fillStyle='#000';
+    for(let sy=y+2; sy<y+h-2; sy+=3){
+      g.fillRect(x+2,sy,w-4,1);
+    }
+    
+    g.restore();
   }
 
+  // --- Enhanced Segmented Bar with depth and glow ---
   function segmentedBar(x,y,w,h,value,max,color){
     const ratio=max>0?Math.max(0,Math.min(1,value/max)):0;
-    const segments=16, gap=2;
-    g.fillStyle='rgba(5,8,14,0.42)'; g.fillRect(x-1,y-1,w+2,h+2);
+    const segments=20, gap=2;
+    
+    // Background with depth
+    g.fillStyle='rgba(8,12,20,0.75)';
+    g.fillRect(x-2,y-2,w+4,h+4);
+    
+    // Inner shadow
+    g.fillStyle='rgba(0,0,0,0.5)';
+    g.fillRect(x,y+h-2,w,2);
+    
     for(let i=0;i<segments;i++){
       const sx=x+i*w/segments, sw=w/segments-gap;
       const active=(i+0.5)/segments<=ratio;
-      g.fillStyle=active?color:'rgba(80,90,105,0.28)';
-      g.fillRect(sx,y,sw,h);
-      if(active){g.globalAlpha=0.42;g.fillStyle='#fff';g.fillRect(sx+1,y+1,Math.max(0,sw-2),2);g.globalAlpha=1;}
+      
+      if(active){
+        // Active segment with gradient
+        const segGrad=g.createLinearGradient(sx,y,sx,y+h);
+        segGrad.addColorStop(0,color);
+        segGrad.addColorStop(0.5,g.adjustColor(color,20));
+        segGrad.addColorStop(1,g.adjustColor(color,-15));
+        g.fillStyle=segGrad;
+      }else{
+        g.fillStyle='rgba(60,70,85,0.25)';
+      }
+      
+      // Rounded segment
+      g.fillRect(sx+1,y+1,Math.max(0,sw-2),h-2);
+      
+      if(active && i%3===0){
+        g.globalAlpha=0.5;
+        g.fillStyle='#fff';
+        g.fillRect(sx+2,y+2,Math.max(0,sw-4),h/2-2);
+        g.globalAlpha=1;
+      }
     }
+    
+    // Top shine
+    g.globalAlpha=0.35;
+    g.fillStyle='#fff';
+    g.fillRect(x,y+1,w,2);
+    g.globalAlpha=1;
   }
+  
+  // Helper to adjust color brightness
+  CanvasRenderingContext2D.prototype.adjustColor = function(hex, percent){
+    const num = parseInt(hex.replace('#',''),16);
+    const r = Math.max(0,Math.min(255,(num>>16)+percent));
+    const g = Math.max(0,Math.min(255,((num>>8)&0x00FF)+percent));
+    const b = Math.max(0,Math.min(255,(num&0x0000FF)+percent));
+    return '#'+(r<<16|g<<8|b).toString(16).padStart(6,'0');
+  };
 
+  // --- Enhanced HUD Rail Section with modern styling ---
   function drawHudRailSection(x,y,w,h,accent){
-    g.save(); g.globalAlpha=0.84;
-    g.fillStyle='rgba(3,7,13,0.88)'; g.fillRect(x,y,w,h);
-    g.fillStyle='#d7a719'; g.fillRect(x,y,9,h);
-    g.fillStyle=accent; g.fillRect(x+9,y,w-9,2);
-    g.fillStyle='#00b9ff'; g.fillRect(x+9,y+h-3,w-9,3);
-    g.fillStyle='rgba(255,255,255,0.16)'; g.fillRect(x+9,y+3,w-9,1);
+    g.save();
+    
+    // Background with gradient
+    const railGrad=g.createLinearGradient(x,y,x+w,y);
+    railGrad.addColorStop(0,'rgba(5,10,18,0.95)');
+    railGrad.addColorStop(0.5,'rgba(8,15,28,0.92)');
+    railGrad.addColorStop(1,'rgba(5,10,18,0.95)');
+    g.fillStyle=railGrad;
+    g.fillRect(x,y,w,h);
+    
+    // Accent bar with glow
+    g.shadowColor=accent;
+    g.shadowBlur=6;
+    g.fillStyle=accent;
+    g.fillRect(x,y,7,h);
+    g.shadowBlur=0;
+    
+    // Glow highlight on accent
+    g.globalAlpha=0.5;
+    g.fillStyle='#fff';
+    g.fillRect(x+2,y,3,h*0.3);
+    g.globalAlpha=1;
+    
+    // Top accent line
+    g.fillStyle=accent;
+    g.fillRect(x+7,y+2,w-7,2);
+    
+    // Bottom glow line
+    g.globalAlpha=0.4;
+    g.fillStyle='#00eaff';
+    g.fillRect(x+7,y+h-2,w-7,2);
+    g.globalAlpha=1;
+    
+    // Top shine
+    g.globalAlpha=0.25;
+    g.fillStyle='#fff';
+    g.fillRect(x+7,y+1,w-7,1);
+    g.globalAlpha=1;
+    
     g.restore();
   }
 
+  // --- Enhanced Pixel Heart with glow and depth ---
   function drawPixelHeart(x,y,filled){
-    g.save(); g.translate(Math.round(x),Math.round(y));
-    g.fillStyle=filled?'#ff4d58':'rgba(105,115,125,0.34)';
-    g.fillRect(2,0,4,2); g.fillRect(10,0,4,2);
-    g.fillRect(0,2,16,6); g.fillRect(2,8,12,3);
-    g.fillRect(4,11,8,3); g.fillRect(6,14,4,2);
-    if(filled){g.fillStyle='#ff9a9f';g.fillRect(3,3,4,3);}
+    g.save(); 
+    g.translate(Math.round(x),Math.round(y));
+    
+    if(filled){
+      // Glow effect for filled hearts
+      g.shadowColor='#ff4d58';
+      g.shadowBlur=6;
+      
+      // Main heart shape with gradient
+      const heartGrad=g.createLinearGradient(0,0,0,16);
+      heartGrad.addColorStop(0,'#ff6b7a');
+      heartGrad.addColorStop(0.5,'#ff4d58');
+      heartGrad.addColorStop(1,'#e03a4a');
+      g.fillStyle=heartGrad;
+      
+      g.fillRect(2,0,4,2); 
+      g.fillRect(10,0,4,2);
+      g.fillRect(0,2,16,6); 
+      g.fillRect(2,8,12,3);
+      g.fillRect(4,11,8,3); 
+      g.fillRect(6,14,4,2);
+      
+      // Highlight
+      g.shadowBlur=0;
+      g.fillStyle='#ff9a9f';
+      g.fillRect(3,3,4,3);
+      
+      // Sparkle
+      g.globalAlpha=0.6+Math.sin(G.time*8)*0.4;
+      g.fillStyle='#fff';
+      g.fillRect(5,4,2,2);
+      g.globalAlpha=1;
+    }else{
+      // Empty heart with subtle border
+      g.fillStyle='rgba(80,90,105,0.3)';
+      g.fillRect(2,0,4,2); 
+      g.fillRect(10,0,4,2);
+      g.fillRect(0,2,16,6); 
+      g.fillRect(2,8,12,3);
+      g.fillRect(4,11,8,3); 
+      g.fillRect(6,14,4,2);
+      
+      // Inner shadow
+      g.fillStyle='rgba(0,0,0,0.3)';
+      g.fillRect(3,5,10,6);
+    }
+    
     g.restore();
   }
 
+  // --- Enhanced Score Icon with crystal effect ---
   function drawScoreIcon(x,y){
-    g.save(); g.translate(Math.round(x),Math.round(y));
-    g.fillStyle='#15588a'; g.fillRect(2,0,12,16); g.fillRect(0,3,16,10);
-    g.fillStyle='#31a6ff'; g.fillRect(3,2,10,12); g.fillRect(2,5,12,6);
-    g.fillStyle='#9ee8ff'; g.fillRect(4,3,3,5); g.fillRect(9,6,3,4);
-    g.fillStyle='#0b355a'; g.fillRect(10,10,3,3);
+    g.save(); 
+    g.translate(Math.round(x),Math.round(y));
+    
+    // Glow effect
+    g.shadowColor='#31a6ff';
+    g.shadowBlur=4;
+    
+    // Base crystal shape
+    const crystalGrad=g.createLinearGradient(0,0,16,16);
+    crystalGrad.addColorStop(0,'#15588a');
+    crystalGrad.addColorStop(0.5,'#31a6ff');
+    crystalGrad.addColorStop(1,'#0d4a7a');
+    g.fillStyle=crystalGrad;
+    
+    g.fillRect(2,0,12,16); 
+    g.fillRect(0,3,16,10);
+    
+    // Inner shine
+    g.shadowBlur=0;
+    g.fillStyle='#31a6ff'; 
+    g.fillRect(3,2,10,12); 
+    g.fillRect(2,5,12,6);
+    
+    // Crystal facets with sparkle
+    g.fillStyle='#9ee8ff'; 
+    g.fillRect(4,3,3,5); 
+    g.fillRect(9,6,3,4);
+    
+    // Shadow facet
+    g.fillStyle='#0b355a'; 
+    g.fillRect(10,10,3,3);
+    
+    // Animated sparkle
+    if(Math.sin(G.time*6)>0.5){
+      g.globalAlpha=0.7;
+      g.fillStyle='#fff';
+      g.fillRect(6,4,2,2);
+      g.globalAlpha=1;
+    }
+    
     g.restore();
   }
 
+  // --- Enhanced Weapon Icon with metallic effect ---
   function drawWeaponIcon(x,y,color,type){
-    g.save(); g.translate(Math.round(x),Math.round(y));
-    g.fillStyle='#d8e1e8';
-    if(type==='rocket'){g.fillRect(0,4,19,5);g.fillStyle=color;g.fillRect(15,2,6,9);g.fillStyle='#59636d';g.fillRect(4,9,5,4);}
-    else if(type==='spread'){g.fillRect(0,4,14,5);g.fillStyle=color;g.fillRect(12,1,8,2);g.fillRect(12,5,10,2);g.fillRect(12,9,8,2);g.fillStyle='#59636d';g.fillRect(5,9,5,4);}
-    else if(type==='flame'){g.fillRect(0,4,16,5);g.fillStyle='#59636d';g.fillRect(4,9,5,4);g.fillStyle=color;g.fillRect(16,3,5,7);g.fillRect(21,5,3,3);}
-    else if(type==='mg'){g.fillRect(0,3,20,5);g.fillStyle=color;g.fillRect(15,1,9,3);g.fillStyle='#59636d';g.fillRect(5,8,5,5);g.fillRect(12,8,3,3);}
-    else if(type==='grenades'){g.fillRect(7,0,6,3);g.fillRect(11,2,5,2);g.fillStyle=color;g.fillRect(3,4,13,11);g.fillRect(5,2,9,15);g.fillStyle='rgba(255,255,255,0.35)';g.fillRect(6,5,3,7);}
-    else if(type==='homing'){g.fillRect(0,4,19,5);g.fillStyle=color;g.fillRect(15,2,6,9);g.fillRect(18,0,5,4);g.fillStyle='#59636d';g.fillRect(4,9,5,4);}
-    else{g.fillRect(4,3,14,5);g.fillStyle=color;g.fillRect(15,2,8,3);g.fillStyle='#59636d';g.fillRect(7,8,5,5);}
+    g.save(); 
+    g.translate(Math.round(x),Math.round(y));
+    
+    // Metallic base with gradient
+    const metalGrad=g.createLinearGradient(0,0,20,16);
+    metalGrad.addColorStop(0,'#c8d4dc');
+    metalGrad.addColorStop(0.3,'#d8e1e8');
+    metalGrad.addColorStop(0.7,'#b0bcc4');
+    metalGrad.addColorStop(1,'#d8e1e8');
+    g.fillStyle=metalGrad;
+    
+    if(type==='rocket'){
+      g.fillRect(0,4,19,5);
+      // Energy glow
+      g.shadowColor=color;
+      g.shadowBlur=4;
+      g.fillStyle=color;
+      g.fillRect(15,2,6,9);
+      g.shadowBlur=0;
+      // Detail
+      g.fillStyle='#59636d';
+      g.fillRect(4,9,5,4);
+      // Highlight
+      g.globalAlpha=0.5;
+      g.fillStyle='#fff';
+      g.fillRect(2,5,8,2);
+      g.globalAlpha=1;
+    }
+    else if(type==='spread'){
+      g.fillRect(0,4,14,5);
+      g.shadowColor=color;
+      g.shadowBlur=3;
+      g.fillStyle=color;
+      g.fillRect(12,1,8,2);
+      g.fillRect(12,5,10,2);
+      g.fillRect(12,9,8,2);
+      g.shadowBlur=0;
+      g.fillStyle='#59636d';
+      g.fillRect(5,9,5,4);
+      g.globalAlpha=0.4;
+      g.fillStyle='#fff';
+      g.fillRect(2,5,6,2);
+      g.globalAlpha=1;
+    }
+    else if(type==='flame'){
+      g.fillRect(0,4,16,5);
+      g.fillStyle='#59636d';
+      g.fillRect(4,9,5,4);
+      // Flame effect with glow
+      g.shadowColor=color;
+      g.shadowBlur=5;
+      g.fillStyle=color;
+      g.fillRect(16,3,5,7);
+      g.fillRect(21,5,3,3);
+      g.shadowBlur=0;
+      // Flicker
+      if(Math.sin(G.time*10)>0.3){
+        g.globalAlpha=0.6;
+        g.fillStyle='#ffcc66';
+        g.fillRect(22,4,2,2);
+        g.globalAlpha=1;
+      }
+    }
+    else if(type==='mg'){
+      g.fillRect(0,3,20,5);
+      g.shadowColor=color;
+      g.shadowBlur=3;
+      g.fillStyle=color;
+      g.fillRect(15,1,9,3);
+      g.shadowBlur=0;
+      g.fillStyle='#59636d';
+      g.fillRect(5,8,5,5);
+      g.fillRect(12,8,3,3);
+      g.globalAlpha=0.35;
+      g.fillStyle='#fff';
+      g.fillRect(2,4,10,2);
+      g.globalAlpha=1;
+    }
+    else if(type==='grenades'){
+      g.fillRect(7,0,6,3);
+      g.fillRect(11,2,5,2);
+      g.shadowColor=color;
+      g.shadowBlur=4;
+      g.fillStyle=color;
+      g.fillRect(3,4,13,11);
+      g.fillRect(5,2,9,15);
+      g.shadowBlur=0;
+      g.fillStyle='rgba(255,255,255,0.35)';
+      g.fillRect(6,5,3,7);
+      // Pin highlight
+      g.fillStyle='#ffd700';
+      g.fillRect(8,1,3,2);
+    }
+    else if(type==='homing'){
+      g.fillRect(0,4,19,5);
+      g.shadowColor=color;
+      g.shadowBlur=4;
+      g.fillStyle=color;
+      g.fillRect(15,2,6,9);
+      // Radar dish
+      g.fillRect(18,0,5,4);
+      g.shadowBlur=0;
+      g.fillStyle='#59636d';
+      g.fillRect(4,9,5,4);
+      // Radar blink
+      if(Math.sin(G.time*8)>0.6){
+        g.globalAlpha=0.7;
+        g.fillStyle='#00ff88';
+        g.fillRect(19,1,3,2);
+        g.globalAlpha=1;
+      }
+    }
+    else{
+      // Default pistol
+      g.fillRect(4,3,14,5);
+      g.shadowColor=color;
+      g.shadowBlur=3;
+      g.fillStyle=color;
+      g.fillRect(15,2,8,3);
+      g.shadowBlur=0;
+      g.fillStyle='#59636d';
+      g.fillRect(7,8,5,5);
+      g.globalAlpha=0.4;
+      g.fillStyle='#fff';
+      g.fillRect(5,4,8,2);
+      g.globalAlpha=1;
+    }
+    
     g.restore();
   }
 
+  // --- Enhanced Grenade Icon with metallic and glow ---
   function drawGrenadeIcon(x,y,color){
-    g.save(); g.translate(Math.round(x),Math.round(y));
-    g.fillStyle='#d6dde3'; g.fillRect(7,0,6,3); g.fillRect(11,2,5,2);
-    g.fillStyle=color; g.fillRect(3,4,13,11); g.fillRect(5,2,9,15);
-    g.fillStyle='rgba(255,255,255,0.35)'; g.fillRect(6,5,3,7);
+    g.save(); 
+    g.translate(Math.round(x),Math.round(y));
+    
+    // Pin with metallic look
+    const pinGrad=g.createLinearGradient(7,0,13,5);
+    pinGrad.addColorStop(0,'#d6dde3');
+    pinGrad.addColorStop(0.5,'#e8eef3');
+    pinGrad.addColorStop(1,'#b8c2cc');
+    g.fillStyle=pinGrad;
+    g.fillRect(7,0,6,3); 
+    g.fillRect(11,2,5,2);
+    
+    // Body with glow
+    g.shadowColor=color;
+    g.shadowBlur=4;
+    g.fillStyle=color; 
+    g.fillRect(3,4,13,11); 
+    g.fillRect(5,2,9,15);
+    g.shadowBlur=0;
+    
+    // Highlight stripe
+    g.fillStyle='rgba(255,255,255,0.45)'; 
+    g.fillRect(6,5,3,7);
+    
+    // Pin golden highlight
+    g.fillStyle='#ffd700';
+    g.fillRect(8,1,4,1);
+    
     g.restore();
   }
 
+  // --- Enhanced Coin Icon with shine animation ---
   function drawCoinIcon(x,y){
-    g.save(); g.translate(Math.round(x),Math.round(y));
-    g.fillStyle='#8a5a12'; g.fillRect(0,0,14,14); g.fillRect(1,-1,12,16); g.fillRect(-1,1,16,12);
-    g.fillStyle='#d7a719'; g.fillRect(2,2,10,10); g.fillRect(3,1,8,12); g.fillRect(1,3,12,8);
-    g.fillStyle='#ffd700'; g.fillRect(4,4,6,6);
-    g.fillStyle='#ffe98a'; g.fillRect(5,3,3,8); g.fillRect(3,5,8,3);
+    g.save(); 
+    g.translate(Math.round(x),Math.round(y));
+    
+    // Outer rim
+    g.fillStyle='#8a5a12'; 
+    g.fillRect(0,0,14,14); 
+    g.fillRect(1,-1,12,16); 
+    g.fillRect(-1,1,16,12);
+    
+    // Main coin body with gradient
+    const coinGrad=g.createLinearGradient(0,0,14,14);
+    coinGrad.addColorStop(0,'#d7a719');
+    coinGrad.addColorStop(0.5,'#ffd700');
+    coinGrad.addColorStop(1,'#b88a08');
+    g.fillStyle=coinGrad;
+    g.fillRect(2,2,10,10); 
+    g.fillRect(3,1,8,12); 
+    g.fillRect(1,3,12,8);
+    
+    // Inner shine
+    g.fillStyle='#ffd700'; 
+    g.fillRect(4,4,6,6);
+    
+    // Animated sparkle
+    const shinePhase=Math.sin(G.time*5+G.time*0.3);
+    if(shinePhase>0.3){
+      const alpha=(shinePhase-0.3)*0.8;
+      g.globalAlpha=alpha;
+      g.fillStyle='#ffe98a'; 
+      g.fillRect(5,3,3,8); 
+      g.fillRect(3,5,8,3);
+      g.globalAlpha=1;
+    }else{
+      g.fillStyle='#ffe98a'; 
+      g.fillRect(5,3,3,8); 
+      g.fillRect(3,5,8,3);
+    }
+    
+    // Edge highlight
+    g.globalAlpha=0.5;
+    g.fillStyle='#fff';
+    g.fillRect(3,2,2,1);
+    g.globalAlpha=1;
+    
     g.restore();
   }
 
@@ -257,65 +639,132 @@
     const lastLife = G.lives===0;
     const pulse = lastLife ? 0.4+Math.abs(Math.sin(G.time*6))*0.6 : 0;
 
+    // Enhanced HUD panel with modern retro styling
     g.save();
-    g.globalAlpha=0.84;
-    g.fillStyle='rgba(3,7,13,0.88)';
+    
+    // Background panel with gradient and glow
+    const hudGrad=g.createLinearGradient(railX,0,railX+206,0);
+    hudGrad.addColorStop(0,'rgba(8,15,28,0.95)');
+    hudGrad.addColorStop(0.3,'rgba(12,22,38,0.92)');
+    hudGrad.addColorStop(1,'rgba(8,15,28,0.95)');
+    
+    g.fillStyle=hudGrad;
     g.fillRect(railX,0,206,126);
+    
+    // Last life warning with pulsing glow
     if(lastLife){
-      g.fillStyle='rgba(255,40,28,'+(0.07+pulse*0.10).toFixed(3)+')';
+      g.shadowColor='rgba(255,60,45,0.8)';
+      g.shadowBlur=10+pulse*8;
+      g.fillStyle='rgba(255,40,28,'+(0.15+pulse*0.15).toFixed(3)+')';
       g.fillRect(railX,0,206,126);
+      g.shadowBlur=0;
     }
-    g.fillStyle='#d7a719'; g.fillRect(railX,0,9,126);
-    g.fillStyle='#ffe04f'; g.fillRect(railX+2,5,5,24);
-    g.fillStyle=weaponAccent; g.fillRect(railX+9,31,197,3);
-    g.fillStyle='rgba(255,255,255,0.18)'; g.fillRect(railX+9,0,197,1);
+    
+    // Left accent bar with metallic shine
+    const accentGrad=g.createLinearGradient(railX,0,railX+9,0);
+    accentGrad.addColorStop(0,'#b88a08');
+    accentGrad.addColorStop(0.5,'#ffd700');
+    accentGrad.addColorStop(1,'#d7a719');
+    g.fillStyle=accentGrad;
+    g.fillRect(railX,0,9,126);
+    
+    // Animated shine on accent bar
+    if(Math.sin(G.time*4)>0.5){
+      g.globalAlpha=0.4+Math.sin(G.time*4)*0.2;
+      g.fillStyle='#fff';
+      g.fillRect(railX+2,8,5,18);
+      g.globalAlpha=1;
+    }
+    
+    // Weapon type indicator line with glow
+    g.shadowColor=weaponAccent;
+    g.shadowBlur=4;
+    g.fillStyle=weaponAccent;
+    g.fillRect(railX+9,28,197,3);
+    g.shadowBlur=0;
+    
+    // Top highlight line
+    g.globalAlpha=0.25;
+    g.fillStyle='#fff';
+    g.fillRect(railX+9,0,197,1);
+    g.globalAlpha=1;
 
     drawScoreIcon(railX+17,8);
-    text(String(G.score).padStart(7,'0'), right,22,13,'#ffe28a','right');
+    text(String(G.score).padStart(7,'0'), right,22,13,'#ffe28a','right',true);
 
     drawWeaponIcon(railX+17,35,weaponAccent,p.inSlug?'rocket':p.weapon);
     if(p.inSlug){
-      text(tr('vehicle.weapon'),railX+48,46,10,weaponAccent);
-      text(String(p.inSlug.hp)+'/'+String(p.inSlug.maxHp),right,46,11,'#9aff8a','right');
+      text(tr('vehicle.weapon'),railX+48,46,10,weaponAccent,false,true);
+      text(String(p.inSlug.hp)+'/'+String(p.inSlug.maxHp),right,46,11,'#9aff8a','right',true);
     } else {
       const weapon=WEAPONS[p.weapon];
       const ammo=p.weapon==='pistol'?'∞':String(Math.max(0,p.ammo));
-      text(tr(weapon.nameKey),railX+48,46,10,weaponAccent);
-      text(ammo,right,46,13,'#ffffff','right');
+      text(tr(weapon.nameKey),railX+48,46,10,weaponAccent,false,true);
+      text(ammo,right,46,13,'#ffffff','right',true);
     }
 
     const secondaryColor = p.jetpackT>0?'#ffb347':p.homingMissiles>0?'#68efff':'#9aff8a';
     drawGrenadeIcon(railX+19,61,secondaryColor);
     const secondaryCount = p.inSlug?p.inSlug.hp:p.jetpackT>0?Math.ceil(p.jetpackT):(p.homingMissiles>0?p.homingMissiles:p.grenades);
-    text(p.jetpackT>0?'J':p.homingMissiles>0?'T':'G',railX+48,75,10,secondaryColor);
-    text(String(Math.max(0,secondaryCount)),railX+73,75,12,'#ffffff','right');
+    text(p.jetpackT>0?'J':p.homingMissiles>0?'T':'G',railX+48,75,10,secondaryColor,false,true);
+    text(String(Math.max(0,secondaryCount)),railX+73,75,12,'#ffffff','right',true);
 
     const heartCount=Math.max(0,Math.min(5,G.lives));
     for(let i=0;i<heartCount;i++){
       if(lastLife&&i===0) g.globalAlpha=0.38+Math.abs(Math.sin(G.time*7))*0.62;
       drawPixelHeart(right-18-i*22,61,true);
-      g.globalAlpha=0.84;
+      g.globalAlpha=1;
     }
 
+    // Enhanced coin progress bar
     const coinProgress=Math.max(0,Math.min(1,G.coins/G.COINS_PER_LIFE));
     const barX=railX+17,barY=86,barW=96,barH=13;
-    g.fillStyle='rgba(40,35,20,0.75)'; g.fillRect(barX,barY,barW,barH);
-    g.fillStyle='#d7a719'; g.fillRect(barX,barY,barW,barH);
-    g.fillStyle='#ffd700'; g.fillRect(barX,barY,Math.round(barW*coinProgress),barH);
-    g.fillStyle='rgba(255,255,255,0.28)'; g.fillRect(barX,barY,barW,2);
-    g.fillStyle='rgba(255,255,255,0.14)'; g.fillRect(barX+1,barY+barH-2,barW-2,1);
+    
+    // Bar background with depth
+    g.fillStyle='rgba(30,25,15,0.85)';
+    g.fillRect(barX-2,barY-2,barW+4,barH+4);
+    
+    // Inner shadow
+    g.fillStyle='rgba(0,0,0,0.4)';
+    g.fillRect(barX,barY+barH-2,barW,2);
+    
+    // Main bar with gradient
+    const barGrad=g.createLinearGradient(barX,barY,barX,barY+barH);
+    barGrad.addColorStop(0,'#d7a719');
+    barGrad.addColorStop(0.5,'#ffd700');
+    barGrad.addColorStop(1,'#b88a08');
+    g.fillStyle=barGrad;
+    g.fillRect(barX,barY,barW,barH);
+    
+    // Progress fill with glow
+    g.shadowColor='#ffd700';
+    g.shadowBlur=3;
+    g.fillStyle='#ffd700';
+    g.fillRect(barX,barY,Math.round(barW*coinProgress),barH);
+    g.shadowBlur=0;
+    
+    // Top shine
+    g.globalAlpha=0.35;
+    g.fillStyle='#fff';
+    g.fillRect(barX,barY,barW,2);
+    g.globalAlpha=1;
+    
+    // Coin counter text
     const coinStr=G.coins+'/'+G.COINS_PER_LIFE;
-    text(coinStr,barX+barW+7,barY+11,9,'#ffd700','left');
+    text(coinStr,barX+barW+7,barY+11,9,'#ffd700','left',true);
     drawPixelHeart(barX+barW+7+Math.ceil(g.measureText(coinStr).width)+6,barY-2,true);
 
     drawCoinIcon(railX+19,110);
-    text(tr('hud.coinsTotal'),railX+38,121,8,'#9a8a55','left');
-    text(String(G.globalCoins).padStart(6,'0'),right,121,10,'#ffd700','right');
+    text(tr('hud.coinsTotal'),railX+38,121,8,'#9a8a55','left',false);
+    text(String(G.globalCoins).padStart(6,'0'),right,121,10,'#ffd700','right',true);
 
     if(lastLife){
       g.strokeStyle='rgba(255,60,45,'+pulse.toFixed(3)+')';
       g.lineWidth=3;
+      g.shadowColor='rgba(255,60,45,'+(pulse*0.8).toFixed(3)+')';
+      g.shadowBlur=8;
       g.strokeRect(railX+1.5,1.5,203,123);
+      g.shadowBlur=0;
     }
     g.restore();
 
