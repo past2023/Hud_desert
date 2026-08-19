@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HUD Test Harness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;color:#ccc}
+canvas{image-rendering:pixelated;width:960px;height:540px;border:1px solid #333;margin-top:12px}
+.controls{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.controls button{background:#222;color:#aaa;border:1px solid #444;padding:5px 12px;font-size:12px;cursor:pointer;font-family:sans-serif}
+.controls button:hover{background:#333;color:#fff}
+.controls label{font-size:11px;color:#888}
+.controls select{background:#222;color:#aaa;border:1px solid #444;padding:3px 6px;font-size:11px}
+.title{color:#666;font-size:11px;margin-bottom:6px;letter-spacing:2px;text-transform:uppercase}
+</style>
+</head>
+<body>
+<div class="title">HUD Test Harness — 960×540</div>
+<canvas id="c" width="960" height="540"></canvas>
+<div class="controls">
+  <button id="btnReset">Reset</button>
+  <button id="btnHurt">Hurt</button>
+  <button id="btnKill">Kill -1 Life</button>
+  <button id="btnLastLife">Last Life</button>
+  <button id="btnGodMode">God Mode</button>
+  <button id="btnBoss">Boss</button>
+  <button id="btnCompanion">Companion</button>
+  <button id="btnChat">Chat</button>
+  <button id="btnCombo">Combo</button>
+  <button id="btnSurvival">Survival</button>
+  <button id="btnArcade">Arcade</button>
+  <button id="btnPickup">Nearby Pickup</button>
+  <button id="btnWeapon">Cycle Weapon</button>
+  <button id="btnTutorial">Tutorial Overlay</button>
+  <button id="btnTutorialStep">Next Step</button>
+  <button id="btnTankDismount">Tank Dismount</button>
+  <button id="btnHelp">Help Screen</button>
+  <label>Mode:
+    <select id="selMode"><option value="arcade">Arcade</option><option value="survival">Survival</option><option value="tutorial">Tutorial</option></select>
+  </label>
+  <label>Lang:
+    <select id="selLang"><option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option><option value="zh-Hans">ZH</option><option value="ja">JA</option><option value="ko">KO</option></select>
+  </label>
+</div>
+
+<script src="js/hud-test.js"></script>
+</body>
+</html>
