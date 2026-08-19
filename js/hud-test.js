@@ -12,81 +12,7 @@
   const keyKeyboardSpaceImg = new Image();
   keyKeyboardSpaceImg.src = 'assets/ui/key_keyboard01_space.png';
 
-  // --- Text helpers (copied from game.js) ---
-  function textScale(){ return 1; }
-  function text(str, x, y, size, color, align, bold){
-    g.font = (bold===false?'':'bold ') + Math.round(size*0.65*textScale()) + 'px "Press Start 2P","LanaPixel","Courier New",monospace';
-    g.textAlign = align||'left';
-    g.fillStyle = '#000';
-    g.fillText(str, x+2, y+2);
-    g.fillStyle = color||'#fff';
-    g.fillText(str, x, y);
-  }
-
-  function hudPanel(x, y, w, h, accent){
-    const cut=8;
-    g.save();
-    g.beginPath();
-    g.moveTo(x+cut,y); g.lineTo(x+w-cut,y); g.lineTo(x+w,y+cut);
-    g.lineTo(x+w,y+h-cut); g.lineTo(x+w-cut,y+h); g.lineTo(x+cut,y+h);
-    g.lineTo(x,y+h-cut); g.lineTo(x,y+cut); g.closePath();
-    const bg=g.createLinearGradient(x,y,x,y+h);
-    bg.addColorStop(0,'rgba(25,38,53,0.34)');
-    bg.addColorStop(0.55,'rgba(8,14,24,0.2)');
-    bg.addColorStop(1,'rgba(4,8,15,0.3)');
-    g.fillStyle=bg; g.fill();
-    g.strokeStyle=accent; g.lineWidth=1; g.globalAlpha=0.58; g.stroke();
-    g.globalAlpha=0.28; g.fillStyle=accent; g.fillRect(x+cut,y+2,w-cut*2,1);
-    g.globalAlpha=0.65; g.strokeStyle='#ffffff'; g.lineWidth=1;
-    const c=7;
-    g.beginPath();
-    g.moveTo(x+3,y+c+3); g.lineTo(x+3,y+3); g.lineTo(x+c+3,y+3);
-    g.moveTo(x+w-c-3,y+h-3); g.lineTo(x+w-3,y+h-3); g.lineTo(x+w-3,y+h-c-3);
-    g.stroke(); g.restore();
-  }
-
-  function segmentedBar(x,y,w,h,value,max,color){
-    const ratio=max>0?Math.max(0,Math.min(1,value/max)):0;
-    const segments=16, gap=2;
-    g.fillStyle='rgba(5,8,14,0.42)'; g.fillRect(x-1,y-1,w+2,h+2);
-    for(let i=0;i<segments;i++){
-      const sx=x+i*w/segments, sw=w/segments-gap;
-      const active=(i+0.5)/segments<=ratio;
-      g.fillStyle=active?color:'rgba(80,90,105,0.28)';
-      g.fillRect(sx,y,sw,h);
-      if(active){g.globalAlpha=0.42;g.fillStyle='#fff';g.fillRect(sx+1,y+1,Math.max(0,sw-2),2);g.globalAlpha=1;}
-    }
-  }
-
-  function drawHudRailSection(x,y,w,h,accent){
-    g.save(); g.globalAlpha=0.84;
-    g.fillStyle='rgba(3,7,13,0.88)'; g.fillRect(x,y,w,h);
-    g.fillStyle='#d7a719'; g.fillRect(x,y,9,h);
-    g.fillStyle=accent; g.fillRect(x+9,y,w-9,2);
-    g.fillStyle='#00b9ff'; g.fillRect(x+9,y+h-3,w-9,3);
-    g.fillStyle='rgba(255,255,255,0.16)'; g.fillRect(x+9,y+3,w-9,1);
-    g.restore();
-  }
-
-  function drawPixelHeart(x,y,filled){
-    g.save(); g.translate(Math.round(x),Math.round(y));
-    g.fillStyle=filled?'#ff4d58':'rgba(105,115,125,0.34)';
-    g.fillRect(2,0,4,2); g.fillRect(10,0,4,2);
-    g.fillRect(0,2,16,6); g.fillRect(2,8,12,3);
-    g.fillRect(4,11,8,3); g.fillRect(6,14,4,2);
-    if(filled){g.fillStyle='#ff9a9f';g.fillRect(3,3,4,3);}
-    g.restore();
-  }
-
-  function drawScoreIcon(x,y){
-    g.save(); g.translate(Math.round(x),Math.round(y));
-    g.fillStyle='#15588a'; g.fillRect(2,0,12,16); g.fillRect(0,3,16,10);
-    g.fillStyle='#31a6ff'; g.fillRect(3,2,10,12); g.fillRect(2,5,12,6);
-    g.fillStyle='#9ee8ff'; g.fillRect(4,3,3,5); g.fillRect(9,6,3,4);
-    g.fillStyle='#0b355a'; g.fillRect(10,10,3,3);
-    g.restore();
-  }
-
+  // --- Pixel icon primitives ---
   function drawWeaponIcon(x,y,color,type){
     g.save(); g.translate(Math.round(x),Math.round(y));
     g.fillStyle='#d8e1e8';
@@ -117,13 +43,255 @@
     g.restore();
   }
 
-  function drawPixelLock(x,y,size,color,highlight){
-    g.save(); g.translate(Math.round(x-size/2),Math.round(y-size/2));
-    g.fillStyle=highlight; g.fillRect(6,0,size-12,7); g.fillRect(0,7,size,5);
-    g.fillStyle=color; g.fillRect(4,4,size-8,7); g.fillRect(0,7,size,size-7);
-    g.fillStyle='rgba(0,0,0,0.35)'; g.fillRect(0,7,size,2);
-    g.fillStyle=highlight; g.fillRect(size/2-3,11,6,6); g.fillRect(size/2-6,14,12,5);
+  // --- Modern pixel HUD primitives ---
+  const HUD_COLORS = {
+    ink: '#05090f',
+    panel: '#09121b',
+    panelHi: '#101f2b',
+    cyan: '#56e6ff',
+    cyanSoft: '#b8f5ff',
+    amber: '#ffc857',
+    red: '#ff4f5e',
+    green: '#73f59a',
+    violet: '#c78cff',
+    white: '#f4f8f2',
+    muted: '#78909d'
+  };
+
+  function pixelText(str,x,y,size,color,align,opts){
+    opts=opts||{};
+    g.save();
+    g.font=(opts.bold===false?'':'bold ')+Math.round(size)+'px "Press Start 2P","Courier New",monospace';
+    g.textAlign=align||'left';
+    g.textBaseline=opts.baseline||'alphabetic';
+    if(opts.shadow!==false){
+      g.fillStyle=opts.shadowColor||'rgba(0,0,0,0.92)';
+      g.fillText(String(str),Math.round(x)+2,Math.round(y)+2);
+    }
+    g.fillStyle=color||HUD_COLORS.white;
+    g.fillText(String(str),Math.round(x),Math.round(y));
     g.restore();
+  }
+
+  function cutPanelPath(x,y,w,h,cut){
+    cut=cut||7;
+    g.beginPath();
+    g.moveTo(x+cut,y); g.lineTo(x+w-cut,y); g.lineTo(x+w,y+cut);
+    g.lineTo(x+w,y+h-cut); g.lineTo(x+w-cut,y+h); g.lineTo(x+cut,y+h);
+    g.lineTo(x,y+h-cut); g.lineTo(x,y+cut); g.closePath();
+  }
+
+  function pixelPanel(x,y,w,h,accent,opts){
+    opts=opts||{};
+    const cut=opts.cut===undefined?7:opts.cut;
+    g.save();
+    const baseAlpha=g.globalAlpha;
+    cutPanelPath(x+4,y+4,w,h,cut);
+    g.fillStyle='rgba(0,0,0,0.48)'; g.fill();
+    cutPanelPath(x,y,w,h,cut);
+    const grd=g.createLinearGradient(x,y,x,y+h);
+    grd.addColorStop(0,opts.light||'rgba(16,31,43,0.96)');
+    grd.addColorStop(0.5,opts.fill||'rgba(7,16,25,0.94)');
+    grd.addColorStop(1,opts.dark||'rgba(3,8,14,0.97)');
+    g.fillStyle=grd; g.fill();
+    g.strokeStyle=opts.danger?'rgba(255,79,94,0.88)':'rgba(128,166,181,0.64)';
+    g.lineWidth=1; g.stroke();
+    g.globalAlpha=baseAlpha*0.78; g.fillStyle=accent; g.fillRect(x+cut,y,w-cut*2,2);
+    g.globalAlpha=baseAlpha*0.18; g.fillStyle='#fff'; g.fillRect(x+cut+1,y+3,w-cut*2-2,1);
+    g.globalAlpha=baseAlpha*0.08;
+    for(let sy=y+8;sy<y+h-4;sy+=5) g.fillRect(x+5,sy,w-10,1);
+    g.globalAlpha=baseAlpha;
+    g.fillStyle=accent;
+    g.fillRect(x,y+cut,3,Math.max(3,h-cut*2));
+    g.fillRect(x+7,y+h-3,18,3);
+    g.fillRect(x+w-25,y+h-3,18,3);
+    g.fillStyle='rgba(255,255,255,0.72)';
+    g.fillRect(x+7,y+4,2,2); g.fillRect(x+w-9,y+4,2,2);
+    g.restore();
+  }
+
+  function drawMicroLabel(label,x,y,color,align){
+    pixelText(label,x,y,6,color||HUD_COLORS.muted,align||'left',{shadow:false});
+  }
+
+  function drawPixelMeter(x,y,w,h,value,max,color,segments){
+    const count=segments||12;
+    const ratio=max>0?Math.max(0,Math.min(1,value/max)):1;
+    const gap=2;
+    g.save();
+    g.fillStyle='rgba(0,0,0,0.72)'; g.fillRect(x-2,y-2,w+4,h+4);
+    g.fillStyle='rgba(111,137,148,0.2)'; g.fillRect(x,y,w,h);
+    const cell=(w+gap)/count;
+    for(let i=0;i<count;i++){
+      const cw=Math.max(1,Math.floor(cell-gap));
+      const active=(i+0.25)/count<=ratio;
+      g.fillStyle=active?color:'rgba(85,105,114,0.22)';
+      g.fillRect(Math.round(x+i*cell),y,cw,h);
+      if(active&&h>=5){
+        g.fillStyle='rgba(255,255,255,0.34)';
+        g.fillRect(Math.round(x+i*cell)+1,y+1,Math.max(0,cw-2),1);
+      }
+    }
+    g.restore();
+  }
+
+  function drawWeaponIconLarge(x,y,color,type,scale){
+    g.save();
+    g.translate(Math.round(x),Math.round(y));
+    g.scale(scale||1.6,scale||1.6);
+    drawWeaponIcon(0,0,color,type);
+    g.restore();
+  }
+
+  function drawMarineBadge(x,y,accent,danger){
+    g.save();
+    g.fillStyle='rgba(0,0,0,0.58)'; g.fillRect(x,y,48,48);
+    g.strokeStyle=danger?HUD_COLORS.red:'rgba(86,230,255,0.45)';
+    g.strokeRect(x+0.5,y+0.5,47,47);
+    g.fillStyle=danger?'#5a1d24':'#173748';
+    g.fillRect(x+11,y+9,26,8); g.fillRect(x+8,y+17,32,13);
+    g.fillStyle=danger?'#ff6b6b':'#8eefff';
+    g.fillRect(x+13,y+13,22,4); g.fillRect(x+12,y+21,8,4); g.fillRect(x+28,y+21,8,4);
+    g.fillStyle='#02070b';
+    g.fillRect(x+15,y+22,4,3); g.fillRect(x+29,y+22,4,3);
+    g.fillStyle=accent; g.fillRect(x+5,y+36,38,3);
+    pixelText('P1',x+24,y+45,7,HUD_COLORS.white,'center',{shadow:false});
+    g.restore();
+  }
+
+  function drawLifePip(x,y,active,danger){
+    g.save(); g.translate(Math.round(x),Math.round(y));
+    const c=active?(danger?HUD_COLORS.red:HUD_COLORS.cyan):'rgba(102,122,132,0.22)';
+    g.fillStyle=c;
+    g.fillRect(4,0,8,2); g.fillRect(2,2,12,2); g.fillRect(0,4,16,5);
+    g.fillRect(2,9,12,2); g.fillRect(5,11,6,2);
+    if(active){g.fillStyle='rgba(255,255,255,0.55)';g.fillRect(4,3,4,2);}
+    g.restore();
+  }
+
+  function drawPlayerStatus(accent,lastLife,pulse){
+    const x=16,y=14,w=310,h=94;
+    pixelPanel(x,y,w,h,lastLife?HUD_COLORS.red:accent,{danger:lastLife});
+    drawMarineBadge(x+12,y+15,lastLife?HUD_COLORS.red:accent,lastLife);
+    drawMicroLabel('STRIKE UNIT // 01',x+72,y+18,lastLife?HUD_COLORS.red:HUD_COLORS.cyanSoft);
+    g.fillStyle=lastLife?HUD_COLORS.red:HUD_COLORS.green;
+    g.fillRect(x+w-58,y+12,5,5);
+    drawMicroLabel(lastLife?'CRITICAL':'ACTIVE',x+w-10,y+18,lastLife?HUD_COLORS.red:HUD_COLORS.green,'right');
+
+    drawMicroLabel('SCORE',x+72,y+34,HUD_COLORS.muted);
+    pixelText(String(G.score).padStart(7,'0'),x+72,y+53,16,HUD_COLORS.white,'left');
+    drawMicroLabel('BANK',x+w-16,y+34,HUD_COLORS.muted,'right');
+    pixelText(String(G.globalCoins).padStart(6,'0'),x+w-16,y+51,10,HUD_COLORS.amber,'right');
+
+    g.fillStyle='rgba(123,153,166,0.25)'; g.fillRect(x+70,y+60,w-82,1);
+    drawMicroLabel(lastLife?'LAST RUN':'RESERVES',x+72,y+72,lastLife?HUD_COLORS.red:HUD_COLORS.muted);
+    if(lastLife){
+      g.save(); g.globalAlpha=0.45+pulse*0.55;
+      drawLifePip(x+72,y+77,true,true); g.restore();
+    } else {
+      for(let i=0;i<5;i++) drawLifePip(x+72+i*19,y+77,i<Math.max(0,Math.min(5,G.lives)),false);
+    }
+    const meterX=x+190,meterY=y+78,meterW=72;
+    drawMicroLabel('NEXT LIFE',meterX,y+72,HUD_COLORS.amber);
+    drawPixelMeter(meterX,meterY,meterW,6,G.coins,G.COINS_PER_LIFE,HUD_COLORS.amber,10);
+    pixelText(G.coins+'/'+G.COINS_PER_LIFE,x+w-13,y+85,7,HUD_COLORS.amber,'right',{shadow:false});
+  }
+
+  function drawWeaponStatus(weaponAccent){
+    const p=G.player;
+    const x=634,y=14,w=310,h=94;
+    const weapon=p.inSlug?null:WEAPONS[p.weapon];
+    const ammo=p.inSlug?p.inSlug.hp:(p.weapon==='pistol'?'∞':Math.max(0,p.ammo));
+    const ammoMax=p.inSlug?p.inSlug.maxHp:(weapon?weapon.ammo:1);
+    const danger=!p.inSlug&&p.weapon!=='pistol'&&Number(ammo)<=ammoMax*0.2;
+    pixelPanel(x,y,w,h,danger?HUD_COLORS.red:weaponAccent,{danger:danger});
+
+    g.fillStyle='rgba(0,0,0,0.58)'; g.fillRect(x+12,y+16,56,54);
+    g.strokeStyle='rgba(123,158,172,0.42)'; g.strokeRect(x+12.5,y+16.5,55,53);
+    g.fillStyle=weaponAccent; g.fillRect(x+12,y+16,3,54);
+    drawWeaponIconLarge(x+22,y+34,weaponAccent,p.inSlug?'rocket':p.weapon,1.65);
+    drawMicroLabel('PRIMARY // '+String(weaponList.indexOf(p.weapon)+1).padStart(2,'0'),x+80,y+18,weaponAccent);
+    pixelText(p.inSlug?tr('vehicle.weapon'):tr(weapon.nameKey),x+80,y+38,10,HUD_COLORS.white,'left');
+    drawMicroLabel(p.inSlug?'ARMOR':'AMMO',x+w-15,y+18,danger?HUD_COLORS.red:HUD_COLORS.muted,'right');
+    pixelText(String(ammo),x+w-14,y+48,22,danger?HUD_COLORS.red:HUD_COLORS.white,'right');
+    drawPixelMeter(x+80,y+57,w-96,7,p.weapon==='pistol'?1:Number(ammo),p.weapon==='pistol'?1:ammoMax,danger?HUD_COLORS.red:weaponAccent,14);
+
+    g.fillStyle='rgba(123,153,166,0.25)'; g.fillRect(x+80,y+70,w-94,1);
+    const secondaryColor=p.jetpackT>0?'#ffb347':p.homingMissiles>0?HUD_COLORS.cyan:HUD_COLORS.green;
+    const secondaryCount=p.inSlug?p.inSlug.hp:p.jetpackT>0?Math.ceil(p.jetpackT):(p.homingMissiles>0?p.homingMissiles:p.grenades);
+    drawGrenadeIcon(x+82,y+74,secondaryColor);
+    drawMicroLabel(p.jetpackT>0?'JETPACK':p.homingMissiles>0?'HOMING':'ORDNANCE',x+106,y+80,secondaryColor);
+    pixelText(String(Math.max(0,secondaryCount)).padStart(2,'0'),x+w-14,y+86,10,HUD_COLORS.white,'right');
+  }
+
+  function drawModeChip(){
+    if(G.mode!=='survival') return;
+    const x=386,y=14,w=188,h=35;
+    pixelPanel(x,y,w,h,HUD_COLORS.amber,{cut:5});
+    drawMicroLabel('MODE // SURVIVAL',x+12,y+13,HUD_COLORS.amber);
+    pixelText('WAVE '+String(G.wave||0).padStart(2,'0'),x+w-12,y+25,10,HUD_COLORS.white,'right');
+  }
+
+  function drawPickupNotice(){
+    if(!G.pickups.length) return;
+    const pickup=G.pickups[0];
+    const isWeapon=!!WEAPONS[pickup.type];
+    const color=pickup.type==='homing'?HUD_COLORS.cyan:pickup.type==='grenades'?HUD_COLORS.green:HUD_COLORS.amber;
+    const x=694,y=118,w=250,h=56;
+    pixelPanel(x,y,w,h,color,{cut:6});
+    drawMicroLabel('PROXIMITY // PICKUP',x+12,y+14,color);
+    if(isWeapon) drawWeaponIconLarge(x+14,y+26,color,pickup.type,1.3);
+    else drawGrenadeIcon(x+18,y+25,color);
+    const label=isWeapon?tr(WEAPONS[pickup.type].nameKey):(pickup.type==='homing'?tr('hud.guided',{count:10}):pickup.type==='jetpack'?tr('pickup.jetpack'):tr('hud.grenade',{count:6}));
+    pixelText(label,x+58,y+36,9,HUD_COLORS.white,'left');
+    pixelText('»',x+w-14,y+37,14,color,'right');
+    if(isWeapon) drawMicroLabel('EQUIPPED: '+tr(WEAPONS[G.player.weapon].nameKey),x+58,y+49,HUD_COLORS.muted);
+  }
+
+  function drawComboStatus(){
+    if(!(G.combo.t>0&&G.combo.n>=2)) return;
+    const y=G.mode==='survival'?57:14;
+    const x=384,w=192,h=38;
+    const color=G.combo.n>=8?HUD_COLORS.amber:HUD_COLORS.cyan;
+    pixelPanel(x,y,w,h,color,{cut:5});
+    drawMicroLabel('COMBAT CHAIN',x+12,y+13,color);
+    pixelText(String(G.combo.n).padStart(2,'0')+'x',x+w-12,y+25,13,HUD_COLORS.white,'right');
+    drawPixelMeter(x+12,y+27,112,4,G.combo.t,2.2,color,10);
+  }
+
+  function drawCompanionStatus(){
+    if(!G.companionActive) return;
+    const x=16,y=G.boss?VH-112:VH-61,w=226,h=45;
+    pixelPanel(x,y,w,h,HUD_COLORS.violet,{cut:5});
+    g.fillStyle='#241633'; g.fillRect(x+10,y+9,30,27);
+    g.fillStyle='#39404a'; g.fillRect(x+15,y+8,20,10); g.fillRect(x+12,y+16,26,15);
+    g.fillStyle=HUD_COLORS.green; g.fillRect(x+17,y+21,4,3); g.fillRect(x+29,y+21,4,3);
+    drawMicroLabel('ALLY // DRONE',x+50,y+14,HUD_COLORS.violet);
+    pixelText('MARQUIS',x+50,y+29,9,HUD_COLORS.white,'left');
+    const remain=Math.ceil(30+Math.sin(G.time)*10);
+    pixelText(String(remain),x+w-12,y+29,9,HUD_COLORS.violet,'right');
+    drawPixelMeter(x+50,y+35,w-64,4,remain,60,HUD_COLORS.violet,12);
+  }
+
+  function drawBossStatus(){
+    if(!(G.boss&&G.boss.state!=='enter')) return;
+    const x=180,y=VH-61,w=600,h=45;
+    const ratio=G.boss.maxHp?G.boss.hp/G.boss.maxHp:0;
+    const color=ratio<0.35?'#ff2f58':'#ff654f';
+    pixelPanel(x,y,w,h,color,{danger:true,cut:6});
+    drawMicroLabel('THREAT // BOSS',x+14,y+14,color);
+    pixelText(tr(G.boss.nameKey||'boss.name'),x+126,y+16,9,HUD_COLORS.white,'left');
+    pixelText(Math.ceil(ratio*100)+'%',x+w-14,y+17,8,color,'right');
+    drawPixelMeter(x+14,y+27,w-28,8,G.boss.hp,G.boss.maxHp,color,24);
+  }
+
+  function drawGodMode(){
+    if(!G.godMode) return;
+    const x=VW-174,y=G.boss?VH-101:VH-43,w=158,h=27;
+    pixelPanel(x,y,w,h,HUD_COLORS.green,{cut:4});
+    g.fillStyle=HUD_COLORS.green; g.fillRect(x+10,y+10,6,6);
+    drawMicroLabel('SYSTEM',x+24,y+12,HUD_COLORS.green);
+    pixelText('GOD MODE',x+w-10,y+19,8,HUD_COLORS.white,'right');
   }
 
   // --- Fake i18n (minimal) ---
@@ -178,7 +346,6 @@
     homing: {nameKey:'weapon.homing', ammo:24, firing:{interval:0.6}},
   };
 
-  function specialAmmo(charId, base){ return base; }
 
   const weaponList = ['pistol','mg','spread','rocket','flame','grenades','homing'];
   let weaponIdx = 0;
@@ -242,375 +409,239 @@
 
   // --- HUD (extracted from game.js) ---
   function drawHUD(){
-    const p = G.player;
-    let weaponAccent = p.inSlug ? '#9aff8a' :
-      p.weapon==='spread' ? '#68efff' :
-      p.weapon==='rocket' ? '#ff6845' :
-      p.weapon==='flame' ? '#ff9a38' :
-      p.weapon==='mg' ? '#ffe76a' : '#7ad0ff';
-    const activeWeapon = !p.inSlug && WEAPONS[p.weapon];
-    if(activeWeapon && p.weapon!=='pistol' && p.ammo <= activeWeapon.ammo * 0.2 && Math.floor(G.time*7)%2===0)
-      weaponAccent = '#ff4d58';
+    const p=G.player;
+    let weaponAccent=p.inSlug?HUD_COLORS.green:
+      p.weapon==='spread'?HUD_COLORS.cyan:
+      p.weapon==='rocket'?'#ff6845':
+      p.weapon==='flame'?'#ff9a38':
+      p.weapon==='mg'?HUD_COLORS.amber:
+      p.weapon==='homing'?HUD_COLORS.violet:HUD_COLORS.cyan;
+    const activeWeapon=!p.inSlug&&WEAPONS[p.weapon];
+    if(activeWeapon&&p.weapon!=='pistol'&&p.ammo<=activeWeapon.ammo*0.2&&Math.floor(G.time*7)%2===0)
+      weaponAccent=HUD_COLORS.red;
 
-    const right = VW-18;
-    const railX = VW-206;
-    const lastLife = G.lives===0;
-    const pulse = lastLife ? 0.4+Math.abs(Math.sin(G.time*6))*0.6 : 0;
+    const lastLife=G.lives===0;
+    const pulse=lastLife?0.35+Math.abs(Math.sin(G.time*6))*0.65:0;
 
-    g.save();
-    g.globalAlpha=0.84;
-    g.fillStyle='rgba(3,7,13,0.88)';
-    g.fillRect(railX,0,206,126);
-    if(lastLife){
-      g.fillStyle='rgba(255,40,28,'+(0.07+pulse*0.10).toFixed(3)+')';
-      g.fillRect(railX,0,206,126);
-    }
-    g.fillStyle='#d7a719'; g.fillRect(railX,0,9,126);
-    g.fillStyle='#ffe04f'; g.fillRect(railX+2,5,5,24);
-    g.fillStyle=weaponAccent; g.fillRect(railX+9,31,197,3);
-    g.fillStyle='rgba(255,255,255,0.18)'; g.fillRect(railX+9,0,197,1);
-
-    drawScoreIcon(railX+17,8);
-    text(String(G.score).padStart(7,'0'), right,22,13,'#ffe28a','right');
-
-    drawWeaponIcon(railX+17,35,weaponAccent,p.inSlug?'rocket':p.weapon);
-    if(p.inSlug){
-      text(tr('vehicle.weapon'),railX+48,46,10,weaponAccent);
-      text(String(p.inSlug.hp)+'/'+String(p.inSlug.maxHp),right,46,11,'#9aff8a','right');
-    } else {
-      const weapon=WEAPONS[p.weapon];
-      const ammo=p.weapon==='pistol'?'∞':String(Math.max(0,p.ammo));
-      text(tr(weapon.nameKey),railX+48,46,10,weaponAccent);
-      text(ammo,right,46,13,'#ffffff','right');
-    }
-
-    const secondaryColor = p.jetpackT>0?'#ffb347':p.homingMissiles>0?'#68efff':'#9aff8a';
-    drawGrenadeIcon(railX+19,61,secondaryColor);
-    const secondaryCount = p.inSlug?p.inSlug.hp:p.jetpackT>0?Math.ceil(p.jetpackT):(p.homingMissiles>0?p.homingMissiles:p.grenades);
-    text(p.jetpackT>0?'J':p.homingMissiles>0?'T':'G',railX+48,75,10,secondaryColor);
-    text(String(Math.max(0,secondaryCount)),railX+73,75,12,'#ffffff','right');
-
-    const heartCount=Math.max(0,Math.min(5,G.lives));
-    for(let i=0;i<heartCount;i++){
-      if(lastLife&&i===0) g.globalAlpha=0.38+Math.abs(Math.sin(G.time*7))*0.62;
-      drawPixelHeart(right-18-i*22,61,true);
-      g.globalAlpha=0.84;
-    }
-
-    const coinProgress=Math.max(0,Math.min(1,G.coins/G.COINS_PER_LIFE));
-    const barX=railX+17,barY=86,barW=96,barH=13;
-    g.fillStyle='rgba(40,35,20,0.75)'; g.fillRect(barX,barY,barW,barH);
-    g.fillStyle='#d7a719'; g.fillRect(barX,barY,barW,barH);
-    g.fillStyle='#ffd700'; g.fillRect(barX,barY,Math.round(barW*coinProgress),barH);
-    g.fillStyle='rgba(255,255,255,0.28)'; g.fillRect(barX,barY,barW,2);
-    g.fillStyle='rgba(255,255,255,0.14)'; g.fillRect(barX+1,barY+barH-2,barW-2,1);
-    const coinStr=G.coins+'/'+G.COINS_PER_LIFE;
-    text(coinStr,barX+barW+7,barY+11,9,'#ffd700','left');
-    drawPixelHeart(barX+barW+7+Math.ceil(g.measureText(coinStr).width)+6,barY-2,true);
-
-    drawCoinIcon(railX+19,110);
-    text(tr('hud.coinsTotal'),railX+38,121,8,'#9a8a55','left');
-    text(String(G.globalCoins).padStart(6,'0'),right,121,10,'#ffd700','right');
-
-    if(lastLife){
-      g.strokeStyle='rgba(255,60,45,'+pulse.toFixed(3)+')';
-      g.lineWidth=3;
-      g.strokeRect(railX+1.5,1.5,203,123);
-    }
-    g.restore();
-
-    if(G.companionActive){
-      const compX=12,compY=VH-44,compW=156,compH=26;
-      g.fillStyle='rgba(14,8,26,0.72)'; g.fillRect(compX,compY,compW,compH);
-      g.strokeStyle='#c26cff'; g.strokeRect(compX+0.5,compY+0.5,compW-1,compH-1);
-      g.fillStyle='#23262e'; g.fillRect(compX+6,compY+5,18,16);
-      g.fillStyle='#2a2e38'; g.fillRect(compX+8,compY+2,10,6);
-      g.fillStyle='#7cff6a'; g.fillRect(compX+11,compY+10,3,3); g.fillRect(compX+16,compY+10,3,3);
-      text('MARQUIS',compX+30,compY+12,8,'#e6d2ff','left');
-      const remain=Math.ceil(30+Math.sin(G.time)*10);
-      text(String(remain),compX+118,compY+12,8,'#ffffff','right');
-      const prog=remain/60;
-      g.fillStyle='rgba(40,20,70,0.85)'; g.fillRect(compX+30,compY+17,104,5);
-      g.fillStyle='#c26cff'; g.fillRect(compX+30,compY+17,Math.round(104*prog),5);
-      g.fillStyle='rgba(255,255,255,0.25)'; g.fillRect(compX+30,compY+17,104,1);
-    }
-
-    if(G.pickups.length>0){
-      const pickup=G.pickups[0];
-      const isWeapon=!!WEAPONS[pickup.type];
-      const color=pickup.type==='homing'?'#68efff':pickup.type==='grenades'?'#9aff8a':'#ffe76a';
-      drawHudRailSection(VW-206,139,206,38,color);
-      if(isWeapon) drawWeaponIcon(VW-196,150,color,pickup.type);
-      else drawGrenadeIcon(VW-194,148,color);
-      const label=isWeapon?tr(WEAPONS[pickup.type].nameKey):(pickup.type==='homing'?tr('hud.guided',{count:10}):pickup.type==='jetpack'?tr('pickup.jetpack'):tr('hud.grenade',{count:6}));
-      text('> '+label,VW-165,163,10,color);
-      if(isWeapon) text(tr(WEAPONS[p.weapon].nameKey),VW-26,163,9,'#aeb8c2','right');
-    }
-
-    if(G.combo.t>0&&G.combo.n>=2){
-      const comboY=G.pickups.length>0?183:139;
-      drawHudRailSection(VW-206,comboY,206,25,'#68efff');
-      text(tr('hud.chain',{count:G.combo.n}),VW-188,comboY+17,11,'#bcefff');
-      segmentedBar(VW-93,comboY+9,84,5,G.combo.t,2.2,'#58dfff');
-    }
-
-    if(G.boss&&G.boss.state!=='enter'){
-      const bw=540,bx=(VW-bw)/2;
-      hudPanel(bx-7,VH-33,bw+14,26,'#ff4d45');
-      text(tr(G.boss.nameKey||'boss.name'),bx+2,VH-14,10,'#ff9a7f');
-      segmentedBar(bx+145,VH-23,bw-153,7,G.boss.hp,G.boss.maxHp,G.boss.hp<G.boss.maxHp*0.35?'#ff2f58':'#f05a3f');
-    }
-
-    if(G.mode==='survival'){
-      if(G.survEdgeGlow>0){
-        g.save(); g.globalAlpha=G.survEdgeGlow;
-        const edgeW=22;
-        const grad=g.createLinearGradient(0,0,edgeW,0);
-        grad.addColorStop(0,'#ff4400'); grad.addColorStop(1,'transparent');
-        g.fillStyle=grad; g.fillRect(0,0,edgeW,VH);
-        const grad2=g.createLinearGradient(VW,0,VW-edgeW,0);
-        grad2.addColorStop(0,'#ff4400'); grad2.addColorStop(1,'transparent');
-        g.fillStyle=grad2; g.fillRect(VW-edgeW,0,edgeW,VH);
-        g.restore();
+    // World-state effects sit under the information panels.
+    if(G.mode==='survival'&&G.survEdgeGlow>0){
+      g.save();
+      g.globalAlpha=Math.min(0.72,G.survEdgeGlow);
+      for(let i=0;i<8;i++){
+        const py=42+i*64;
+        g.fillStyle=i%2?'#ff8a24':'#ff4b35';
+        g.fillRect(0,py,5,36); g.fillRect(VW-5,py,5,36);
+        g.fillStyle='rgba(255,118,35,0.25)';
+        g.fillRect(5,py+5,5,26); g.fillRect(VW-10,py+5,5,26);
       }
-      if(G.survWaveClearT>0){
-        const t=1-G.survWaveClearT;
-        g.save(); g.globalAlpha=(1-t)*0.6;
-        g.strokeStyle='#ff0'; g.lineWidth=3*(1-t);
-        g.beginPath(); g.arc(VW/2,VH/2,t*520,0,Math.PI*2); g.stroke();
-        g.globalAlpha=(1-t)*0.3; g.fillStyle='#ff8800'; g.fill(); g.restore();
+      g.restore();
+    }
+    if(G.mode==='survival'&&G.survWaveClearT>0){
+      const t=Math.max(0,1-G.survWaveClearT);
+      g.save(); g.globalAlpha=(1-t)*0.55;
+      g.strokeStyle=HUD_COLORS.amber; g.lineWidth=3;
+      g.beginPath(); g.arc(VW/2,VH/2,t*500,0,Math.PI*2); g.stroke();
+      g.restore();
+    }
+
+    drawPlayerStatus(HUD_COLORS.cyan,lastLife,pulse);
+    drawWeaponStatus(weaponAccent);
+    drawModeChip();
+    drawPickupNotice();
+    drawComboStatus();
+    drawCompanionStatus();
+    drawBossStatus();
+
+    if(G.mode==='survival'&&G.survStreak>=3){
+      const color=G.survStreak>=20?HUD_COLORS.cyan:G.survStreak>=16?HUD_COLORS.violet:G.survStreak>=12?HUD_COLORS.red:G.survStreak>=8?'#ff9138':HUD_COLORS.amber;
+      const label=G.survStreak>=20?'LEGENDARY':G.survStreak>=16?'GODLIKE':G.survStreak>=12?'RAMPAGE':G.survStreak>=8?'UNSTOPPABLE':'KILL STREAK';
+      const sy=(G.combo.t>0&&G.combo.n>=2)?102:57;
+      const sx=368,sw=224,sh=37;
+      pixelPanel(sx,sy,sw,sh,color,{cut:5});
+      drawMicroLabel('STREAK // '+label,sx+12,sy+13,color);
+      pixelText('x'+String(G.survStreak).padStart(2,'0'),sx+sw-12,sy+26,12,HUD_COLORS.white,'right');
+      g.fillStyle=color; g.fillRect(sx+12,sy+27,122,3);
+    }
+
+    if(G.mode==='survival'&&G.waveBanner>0){
+      const alpha=G.waveBanner<0.4?G.waveBanner/0.4:1;
+      g.save(); g.globalAlpha=Math.max(0,Math.min(1,alpha));
+      const bx=300,by=205,bw=360,bh=116;
+      pixelPanel(bx,by,bw,bh,G.isBossWave?HUD_COLORS.red:HUD_COLORS.amber,{danger:!!G.isBossWave,cut:9});
+      g.fillStyle=G.isBossWave?HUD_COLORS.red:HUD_COLORS.amber;
+      g.fillRect(bx-24,by+20,24,3); g.fillRect(bx+bw,by+20,24,3);
+      drawMicroLabel(G.isBossWave?'PRIORITY ALERT':'COMBAT PHASE',VW/2,by+25,G.isBossWave?HUD_COLORS.red:HUD_COLORS.amber,'center');
+      pixelText('WAVE '+String(G.wave).padStart(2,'0'),VW/2,by+66,27,HUD_COLORS.white,'center');
+      pixelText(G.isBossWave?'BOSS WAVE':'GET READY',VW/2,by+92,9,G.isBossWave?HUD_COLORS.red:HUD_COLORS.cyanSoft,'center');
+      for(let i=0;i<7;i++){
+        g.fillStyle=i<4?(G.isBossWave?HUD_COLORS.red:HUD_COLORS.amber):'rgba(110,130,140,0.25)';
+        g.fillRect(bx+129+i*16,by+101,10,3);
       }
-      if(G.survStreak>=3){
-        const a=Math.min(1,G.survStreakT/1.5);
-        g.save(); g.globalAlpha=a;
-        const sc=G.survStreak>=20?'#0ff':G.survStreak>=16?'#f0f':G.survStreak>=12?'#f44':G.survStreak>=8?'#f80':'#ff0';
-        const sl=G.survStreak>=20?'LEGENDARY':G.survStreak>=16?'GODLIKE':G.survStreak>=12?'RAMPAGE':G.survStreak>=8?'UNSTOPPABLE':'KILL STREAK';
-        text(sl+' x'+G.survStreak,VW/2,94,16,sc,'center'); g.restore();
-      }
-      const pAmt=G.survScorePulse>0?G.survScorePulse*2.5:0;
-      g.save(); drawScoreIcon(VW/2-110,6);
-      text(String(G.score).padStart(7,'0'),VW/2,36,30,pAmt>0?'#fff':'#ffe28a','center'); g.restore();
-      if(G.wave>0) text(tr('hud.wave',{number:G.wave}),VW/2,60,18,'#ffae42','center');
-      {const cp=Math.max(0,Math.min(1,G.coins/G.COINS_PER_LIFE));
-       g.save(); g.globalAlpha=0.7;
-       const sx=VW/2-40,sy=70,sw=80,sh=9;
-       g.fillStyle='rgba(40,35,20,0.6)'; g.fillRect(sx,sy,sw,sh);
-       g.fillStyle='#d7a719'; g.fillRect(sx,sy,sw,sh);
-       g.fillStyle='#ffd700'; g.fillRect(sx,sy,Math.round(sw*cp),sh);
-       g.fillStyle='rgba(255,255,255,0.25)'; g.fillRect(sx,sy,sw,1);
-       g.globalAlpha=0.9; text(G.coins+'/'+G.COINS_PER_LIFE,sx+sw+6,sy+8,8,'#ffd700','left'); g.restore();}
-      if(G.waveBanner>0){
-        const a=G.waveBanner>0.4?1:G.waveBanner/0.4;
-        const sc=G.waveBanner>1.8?1+(G.waveBanner-1.8)*4:1;
-        g.save(); g.globalAlpha=a;
-        text(tr('hud.wave',{number:G.wave}),VW/2,VH/2-70,Math.round(46*Math.min(sc,1.3)),G.isBossWave?'#ff4444':'#ffae42','center');
-        if(G.isBossWave) text(tr('hud.bossWave'),VW/2,VH/2-32,Math.round(24*Math.min(sc,1.2)),'#ff2222','center');
-        g.restore();
-      } else if(G.waveBreakT>0&&G.wave>0){
-        text(tr('hud.getReady'),VW/2,VH/2-60,24,'#fff','center');
-      }
+      g.restore();
+    } else if(G.mode==='survival'&&G.waveBreakT>0&&G.wave>0){
+      const bx=365,by=224,bw=230,bh=61;
+      pixelPanel(bx,by,bw,bh,HUD_COLORS.cyan,{cut:7});
+      drawMicroLabel('NEXT PHASE',VW/2,by+19,HUD_COLORS.cyan,'center');
+      pixelText(tr('hud.getReady'),VW/2,by+44,14,HUD_COLORS.white,'center');
     }
 
     if(G.survChatMsg){
-      g.save();
-      const isE=G.survChatSide==='enemy';
-      const ac=isE?'#ff5c50':'#68efff';
-      const age=10-G.survChatT;
-      const fi=Math.min(1,age*3);
-      const fo=G.survChatT<1.5?G.survChatT/1.5:1;
-      g.globalAlpha=Math.max(0,Math.min(1,fi*fo));
-      const bx=0,by=0,bw=320,bh=50;
-      g.fillStyle='rgba(2,7,16,0.88)'; g.fillRect(bx,by,bw,bh);
-      g.fillStyle=ac; g.fillRect(bx,by,5,bh);
-      g.strokeStyle='rgba(130,220,240,0.58)'; g.lineWidth=2; g.strokeRect(bx+0.5,by+0.5,bw-1,bh-1);
-      const px=bx+9,py=by+5,pw=40,ph=40;
-      g.fillStyle=isE?'rgba(80,20,20,0.95)':'rgba(20,20,80,0.95)'; g.fillRect(px,py,pw,ph);
-      g.globalCompositeOperation='lighter'; g.globalAlpha=0.16;
-      g.fillStyle='#00eaff'; g.fillRect(px,py,2,ph);
-      g.fillStyle='#ff3158'; g.fillRect(px+pw-3,py,2,ph);
-      g.globalCompositeOperation='source-over';
-      g.globalAlpha=0.20; g.fillStyle='#07121c';
-      for(let sy=py+2;sy<py+ph;sy+=4) g.fillRect(px,sy,pw,1);
-      g.restore();
-      const nk=isE?'dialogue.enemyName':'dialogue.heroName';
-      g.font='bold '+Math.round(7*0.65)+'px "Press Start 2P","LanaPixel","Courier New",monospace';
-      g.textAlign='left'; g.fillStyle='#fff0a8'; g.fillText(tr(nk),bx+56,by+16);
-      g.font='bold '+Math.round(10*0.65)+'px "Press Start 2P","LanaPixel","Courier New",monospace';
-      g.fillStyle='rgba(0,0,0,0.9)'; g.fillText(G.survChatMsg,bx+58,by+36);
-      g.fillStyle='#ffffff'; g.fillText(G.survChatMsg,bx+56,by+34);
+      const isEnemy=G.survChatSide==='enemy';
+      const color=isEnemy?HUD_COLORS.red:HUD_COLORS.cyan;
+      const x=16,y=122,w=372,h=68;
+      pixelPanel(x,y,w,h,color,{danger:isEnemy,cut:6});
+      g.fillStyle=isEnemy?'#35141b':'#102f42'; g.fillRect(x+11,y+11,46,46);
+      g.strokeStyle=color; g.strokeRect(x+11.5,y+11.5,45,45);
+      g.fillStyle=isEnemy?'#8f3140':'#2c7d9a';
+      g.fillRect(x+21,y+20,26,9); g.fillRect(x+17,y+29,34,17);
+      g.fillStyle='#05090f'; g.fillRect(x+22,y+34,5,4); g.fillRect(x+41,y+34,5,4);
+      g.fillStyle=color; g.fillRect(x+18,y+50,32,3);
+      drawMicroLabel(isEnemy?'HOSTILE TRANSMISSION':'ALLY TRANSMISSION',x+68,y+17,color);
+      pixelText(tr(isEnemy?'dialogue.enemyName':'dialogue.heroName'),x+w-13,y+17,7,HUD_COLORS.amber,'right');
+      pixelText(G.survChatMsg,x+68,y+43,8,HUD_COLORS.white,'left');
+      g.fillStyle='rgba(122,151,163,0.3)'; g.fillRect(x+68,y+52,w-82,2);
+      g.fillStyle=color; g.fillRect(x+68,y+52,Math.round((w-82)*Math.max(0,Math.min(1,G.survChatT/10))),2);
     }
 
     if(G.bossCardT>0&&G.boss){
-      const a=Math.min(1,(3.2-G.bossCardT)*3);
-      const l=Math.min(1,G.bossCardT*2);
-      g.save(); g.globalAlpha=a*l;
-      text(tr('boss.warning'),VW/2,76,11,'#ff8a72','center');
-      text(tr(G.boss.nameKey||'boss.name'),VW/2,101,24,'#ffffff','center');
-      const qi=Math.min(3,Math.floor((3.2-G.bossCardT)/0.8)+1);
-      text(tr('boss.taunt'+qi),VW/2,142,11,'#ffe4bd','center');
+      const enter=Math.min(1,(3.2-G.bossCardT)*4);
+      const leave=Math.min(1,G.bossCardT*2);
+      g.save(); g.globalAlpha=Math.max(0,enter*leave);
+      g.fillStyle='rgba(0,0,0,0.83)';
+      g.fillRect(0,0,VW,22); g.fillRect(0,VH-22,VW,22);
+      for(let x=0;x<VW;x+=32){
+        g.fillStyle=(x/32)%2===0?HUD_COLORS.red:'rgba(255,79,94,0.2)';
+        g.fillRect(x,20,20,3); g.fillRect(VW-x-20,VH-23,20,3);
+      }
+      const bx=256,by=156,bw=448,bh=132;
+      pixelPanel(bx,by,bw,bh,HUD_COLORS.red,{danger:true,cut:10});
+      drawMicroLabel('WARNING // PRIORITY THREAT',VW/2,by+24,HUD_COLORS.red,'center');
+      pixelText(tr(G.boss.nameKey||'boss.name'),VW/2,by+64,24,HUD_COLORS.white,'center');
+      const qi=Math.max(1,Math.min(4,Math.floor((3.2-G.bossCardT)/0.8)+1));
+      pixelText(tr('boss.taunt'+qi),VW/2,by+91,8,'#ffd7bd','center');
+      g.fillStyle=HUD_COLORS.red; g.fillRect(bx+72,by+105,bw-144,3);
+      drawMicroLabel('THREAT LEVEL // EXTREME',VW/2,by+121,HUD_COLORS.red,'center');
       g.restore();
-      g.save(); g.globalAlpha=a*0.82; g.fillStyle='#000';
-      g.fillRect(0,0,VW,15); g.fillRect(0,VH-15,VW,15); g.restore();
     }
+
+    drawGodMode();
 
     if(G.hurtFlash>0){
-      g.save(); g.globalAlpha=Math.min(0.45,G.hurtFlash*0.8);
-      const vg=g.createRadialGradient(VW/2,VH/2,VH*0.3,VW/2,VH/2,VH*0.75);
-      vg.addColorStop(0,'rgba(180,20,10,0)'); vg.addColorStop(1,'rgba(180,20,10,1)');
-      g.fillStyle=vg; g.fillRect(0,0,VW,VH); g.restore();
-    }
-
-    if(G.godMode){
-      g.fillStyle='rgba(100,255,140,0.12)'; g.fillRect(VW-76,VH-28,62,16);
-      text(tr('hud.god'),VW-45,VH-15,11,'#9aff8a','center');
+      const strength=Math.min(0.58,G.hurtFlash*0.72);
+      g.save();
+      const vg=g.createRadialGradient(VW/2,VH/2,VH*0.28,VW/2,VH/2,VH*0.75);
+      vg.addColorStop(0,'rgba(180,15,20,0)'); vg.addColorStop(1,'rgba(210,18,24,1)');
+      g.globalAlpha=strength; g.fillStyle=vg; g.fillRect(0,0,VW,VH);
+      g.globalAlpha=Math.min(0.95,strength*1.8); g.fillStyle=HUD_COLORS.red;
+      for(let x=0;x<VW;x+=48){
+        if((x/48)%2===0){g.fillRect(x,0,28,4);g.fillRect(VW-x-28,VH-4,28,4);}
+      }
+      for(let y=24;y<VH;y+=48){
+        if((y/48)%2===0){g.fillRect(0,y,4,28);g.fillRect(VW-4,VH-y-28,4,28);}
+      }
+      g.restore();
     }
   }
 
   // --- Tutorial overlay (drawMiniTutorial from game.js) ---
   function drawMiniTutorial(){
-    if(!G.showTutorial) return;
-    const t = G.tutorial;
-    if(!t) return;
-    const m = t.mini;
-    const cx = VW/2, cy = VH/2;
-    const L = '→ MOVE RIGHT';
-    const moveL = '← MOVE LEFT';
-    const jumpL = '⬆  JUMP';
-    const djL = 'DOUBLE JUMP';
-    const fireL = 'FIRE';
-    const diagL = 'DIAGONAL FIRE';
-    const nadeL = 'GRENADE';
-    const slideL = 'SLIDE / DASH';
-    const cycleL = 'CYCLE WEAPON';
-    const stepLabels = [
-      { label: L,     key1: '→', key2: 'D' },
-      { label: moveL, key1: '←', key2: 'A' },
-      { label: jumpL, key1: 'SPACE', key2: '' },
-      { label: djL,   key1: 'SPACE', key2: '', sub: 'AGAIN MID-AIR' },
-      { label: fireL, key1: 'J', key2: 'Z' },
-      { label: diagL, key1: '↑', key2: 'J', combo: true, sub: 'HOLD UP + DIRECTION' },
-      { label: nadeL, key1: 'L', key2: 'X' },
-      { label: slideL, key1: 'H', key2: '', sub: 'INVINCIBLE DURING SLIDE' },
-      { label: cycleL, key1: 'I', key2: '', sub: 'SWITCHES COLLECTED WEAPONS' },
+    if(!G.showTutorial||!G.tutorial) return;
+    const t=G.tutorial,m=t.mini;
+    const cx=VW/2;
+    const stepLabels=[
+      {label:'MOVE RIGHT',key1:'→',key2:'D'},
+      {label:'MOVE LEFT',key1:'←',key2:'A'},
+      {label:'JUMP',key1:'SPACE',key2:''},
+      {label:'DOUBLE JUMP',key1:'SPACE',key2:'',sub:'PRESS AGAIN WHILE AIRBORNE'},
+      {label:'FIRE',key1:'J',key2:'Z'},
+      {label:'DIAGONAL FIRE',key1:'↑',key2:'J',combo:true,sub:'HOLD UP + FIRE'},
+      {label:'GRENADE',key1:'L',key2:'X'},
+      {label:'SLIDE / DASH',key1:'H',key2:'',sub:'INVINCIBLE WHILE SLIDING'},
+      {label:'CYCLE WEAPON',key1:'I',key2:'',sub:'SWITCH COLLECTED WEAPONS'}
     ];
 
-    // Coin message overlay (only after mini tutorial)
-    if(t.coinMsgT > 0 && m.finished){
-      g.save();
-      g.fillStyle = 'rgba(0,0,0,0.78)';
-      g.fillRect(cx-180, cy-50, 360, 100);
-      g.strokeStyle = '#ffd700'; g.lineWidth = 2;
-      g.strokeRect(cx-180, cy-50, 360, 100);
-      text('COINS = EXTRA LIFE', cx, cy-16, 18, '#ffd700', 'center');
-      text('Collect 10 coins per life', cx, cy+22, 12, '#ffffff', 'center');
+    g.save();
+    g.fillStyle='rgba(1,5,9,0.58)'; g.fillRect(0,0,VW,VH);
+
+    if(t.coinMsgT>0&&m.finished){
+      const x=286,y=198,w=388,h=142;
+      pixelPanel(x,y,w,h,HUD_COLORS.amber,{cut:9});
+      drawMicroLabel('FIELD INTEL // RESOURCES',cx,y+24,HUD_COLORS.amber,'center');
+      drawCoinIcon(cx-8,y+38);
+      pixelText('COINS = EXTRA LIFE',cx,y+83,16,HUD_COLORS.amber,'center');
+      pixelText('COLLECT 10 TO EARN A RESERVE',cx,y+110,8,HUD_COLORS.white,'center');
+      drawPixelMeter(x+92,y+122,w-184,6,7,10,HUD_COLORS.amber,10);
       g.restore();
       return;
     }
 
-    g.save();
+    const x=252,y=174,w=456,h=190;
+    pixelPanel(x,y,w,h,HUD_COLORS.amber,{cut:9});
+    g.fillStyle=HUD_COLORS.amber; g.fillRect(x+18,y+15,7,7);
+    drawMicroLabel('FIELD TRAINING',x+34,y+21,HUD_COLORS.amber);
+    drawMicroLabel('LIVE SIMULATION',x+w-18,y+21,HUD_COLORS.green,'right');
+    g.fillStyle='rgba(121,150,163,0.26)'; g.fillRect(x+18,y+31,w-36,1);
 
-    // Splash burst
-    if(m.splashT > 0){
-      const p = 1 - m.splashT / 0.55;
-      const alpha = Math.max(0, 1 - p);
-      const r = 16 + p * 78;
-      g.save();
-      g.globalCompositeOperation = 'lighter';
-      g.globalAlpha = alpha * 0.85;
-      g.strokeStyle = '#ffd74a'; g.lineWidth = 3;
-      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI*2); g.stroke();
-      g.globalAlpha = alpha * 0.55;
-      g.strokeStyle = '#7df9ff'; g.lineWidth = 2;
-      g.beginPath(); g.arc(cx, cy, r*0.66, 0, Math.PI*2); g.stroke();
-      g.globalAlpha = alpha * 0.9;
-      g.strokeStyle = '#ffe45f'; g.lineWidth = 2;
-      g.beginPath();
-      for(let i = 0; i < 8; i++){
-        const a = (i/8)*Math.PI*2 + p*0.8;
-        const r1 = r*0.5, r2 = r*(0.78+p*0.3);
-        g.moveTo(cx+Math.cos(a)*r1, cy+Math.sin(a)*r1);
-        g.lineTo(cx+Math.cos(a)*r2, cy+Math.sin(a)*r2);
+    if(m.splashT>0){
+      const p=1-m.splashT/0.55;
+      g.save(); g.globalAlpha=Math.max(0,1-p);
+      const r=28+p*78;
+      g.strokeStyle=HUD_COLORS.amber; g.lineWidth=3;
+      g.strokeRect(cx-r,y+98-r/2,r*2,r);
+      g.fillStyle=HUD_COLORS.cyan;
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4+p;
+        const sx=cx+Math.cos(a)*r,sy=y+98+Math.sin(a)*r*.6;
+        g.fillRect(Math.round(sx)-2,Math.round(sy)-2,4,4);
       }
-      g.stroke();
-      g.globalAlpha = alpha * 0.9;
-      g.fillStyle = '#fff8cc';
-      g.beginPath(); g.arc(cx, cy, 6+p*14, 0, Math.PI*2); g.fill();
       g.restore();
     }
 
-    if(m.step < stepLabels.length){
-      const s = stepLabels[m.step];
-      const flash = Math.sin(G.time*8) > 0;
+    if(m.step<stepLabels.length){
+      const item=stepLabels[m.step];
+      drawMicroLabel('STEP '+String(m.step+1).padStart(2,'0')+' / '+String(stepLabels.length).padStart(2,'0'),cx,y+51,HUD_COLORS.muted,'center');
+      pixelText(item.label,cx,y+78,17,HUD_COLORS.white,'center');
+      if(item.sub) pixelText(item.sub,cx,y+98,7,HUD_COLORS.cyanSoft,'center');
 
-      // Step title
-      g.font = 'bold '+Math.round(24*0.65)+'px "Press Start 2P","LanaPixel","Courier New",monospace';
-      g.textAlign = 'center';
-      g.fillStyle = 'rgba(0,0,0,0.85)';
-      g.fillText(s.label, cx+3, cy-35); g.fillText(s.label, cx+2, cy-36);
-      g.fillStyle = '#ffcc00';
-      g.fillText(s.label, cx, cy-38);
-
-      if(s.sub){
-        g.font = 'bold '+Math.round(14*0.65)+'px "Press Start 2P","LanaPixel","Courier New",monospace';
-        g.textAlign = 'center';
-        g.fillStyle = 'rgba(0,0,0,0.85)';
-        g.fillText(s.sub, cx+3, cy-17); g.fillText(s.sub, cx+2, cy-18);
-        g.fillStyle = '#aef4ff';
-        g.fillText(s.sub, cx, cy-20);
-      }
-
-      // Key button with keyboard key image
-      const btnY = cy+4;
-      const drawKey = function(key, xOff, isSpace){
-        const img = isSpace ? keyKeyboardSpaceImg : keyKeyboardImg;
-        const baseW = img.naturalWidth || (isSpace ? 64 : 32);
-        const imgH = img.naturalHeight || 32;
-        g.font = 'bold '+Math.round(14)+'px "Press Start 2P","LanaPixel","Courier New",monospace';
-        g.textAlign = 'center';
-        const textW = g.measureText(key).width;
-        const imgW = Math.max(baseW, textW+20);
-        g.fillStyle = 'rgba(0,0,0,0.35)';
-        g.fillRect(xOff-imgW/2+cx, btnY, imgW, imgH);
-        if(img.naturalWidth > 0){
-          g.drawImage(img, xOff-baseW/2+cx, btnY, baseW, imgH);
+      const keyY=y+109;
+      function drawKeyCap(key,centerX){
+        const isSpace=key==='SPACE';
+        const img=isSpace?keyKeyboardSpaceImg:keyKeyboardImg;
+        const kw=isSpace?96:38,kh=34;
+        g.fillStyle='rgba(0,0,0,0.7)'; g.fillRect(centerX-kw/2+3,keyY+4,kw,kh);
+        if(img.complete&&img.naturalWidth>0){
+          g.drawImage(img,centerX-kw/2,keyY,kw,kh);
         } else {
-          g.fillStyle = flash ? '#ffe45f' : '#ddaa22';
-          g.fillRect(xOff-imgW/2+cx, btnY, imgW, imgH);
+          g.fillStyle='#e9e7df'; g.fillRect(centerX-kw/2,keyY,kw,kh);
+          g.fillStyle='#8a8b87'; g.fillRect(centerX-kw/2,keyY+kh-4,kw,4);
+          g.strokeStyle='#222'; g.strokeRect(centerX-kw/2+.5,keyY+.5,kw-1,kh-1);
         }
-        g.fillStyle = '#1a1408';
-        g.fillText(key, xOff+cx, btnY+22);
-      };
-      if(s.combo){
-        drawKey(s.key1, -44, s.key1==='SPACE');
-        g.font = 'bold '+Math.round(15*0.65)+'px "Press Start 2P","LanaPixel","Courier New",monospace';
-        g.fillStyle = '#ffffff'; g.fillText('+', cx, btnY+15);
-        drawKey(s.key2, 44, false);
-      } else if(s.key2){
-        drawKey(s.key1, -34, s.key1==='SPACE');
-        g.font = 'bold '+Math.round(12*0.65)+'px "Press Start 2P","LanaPixel","Courier New",monospace';
-        g.fillStyle = '#ffffff'; g.fillText('OR', cx, btnY+15);
-        drawKey(s.key2, 34, false);
+        pixelText(key,centerX,keyY+22,isSpace?8:11,'#111','center',{shadow:false});
+      }
+      if(item.combo){
+        drawKeyCap(item.key1,cx-48);
+        pixelText('+',cx,keyY+22,11,HUD_COLORS.amber,'center');
+        drawKeyCap(item.key2,cx+48);
+      } else if(item.key2){
+        drawKeyCap(item.key1,cx-50);
+        drawMicroLabel('OR',cx,keyY+21,HUD_COLORS.muted,'center');
+        drawKeyCap(item.key2,cx+50);
       } else {
-        drawKey(s.key1, 0, s.key1==='SPACE');
+        drawKeyCap(item.key1,cx);
       }
 
-      // Progress dots
-      const dotY = cy+48;
-      for(let i = 0; i < stepLabels.length; i++){
-        g.fillStyle = i < m.step ? '#44ff44' : (i === m.step ? '#ffcc00' : '#555');
-        g.beginPath();
-        g.arc(cx-52+i*26, dotY, 4, 0, Math.PI*2);
-        g.fill();
+      const totalW=stepLabels.length*18-8;
+      const dotsX=cx-totalW/2;
+      for(let i=0;i<stepLabels.length;i++){
+        g.fillStyle=i<m.step?HUD_COLORS.green:i===m.step?HUD_COLORS.amber:'rgba(106,130,140,0.27)';
+        g.fillRect(Math.round(dotsX+i*18),y+169,10,5);
+        if(i===m.step){g.fillStyle='#fff1a6';g.fillRect(Math.round(dotsX+i*18)+2,y+170,6,1);}
       }
     } else {
-      // Completion screen
-      g.font = 'bold '+Math.round(26*0.65)+'px "Press Start 2P","LanaPixel","Courier New",monospace';
-      g.textAlign = 'center';
-      g.fillStyle = 'rgba(0,0,0,0.85)';
-      g.fillText('★  NOW EXPLORE!  ★', cx+3, cy-5); g.fillText('★  NOW EXPLORE!  ★', cx+2, cy-6);
-      g.fillStyle = '#ffcc00'; g.fillText('★  NOW EXPLORE!  ★', cx, cy-8);
-      g.font = 'bold '+Math.round(17*0.65)+'px "Press Start 2P","LanaPixel","Courier New",monospace';
-      g.fillStyle = '#ffffff'; g.fillText('→  MOVE FORWARD  →', cx, cy+26);
+      drawMicroLabel('TRAINING COMPLETE',cx,y+55,HUD_COLORS.green,'center');
+      pixelText('READY FOR DEPLOYMENT',cx,y+94,16,HUD_COLORS.white,'center');
+      pixelText('MOVE OUT, SOLDIER',cx,y+124,9,HUD_COLORS.amber,'center');
+      g.fillStyle=HUD_COLORS.green; g.fillRect(x+108,y+147,w-216,4);
     }
     g.restore();
   }
@@ -618,83 +649,101 @@
   // --- Tank dismount prompt (drawTankDismountPrompt from game.js) ---
   function drawTankDismountPrompt(){
     if(!G.showTankDismount) return;
-    const cx = VW/2, y = VH-44;
-    g.save();
-    g.fillStyle = 'rgba(0,0,0,0.72)';
-    g.fillRect(cx-140, y, 280, 32);
-    g.strokeStyle = '#68efff'; g.lineWidth = 2;
-    g.strokeRect(cx-140, y, 280, 32);
-    text('GET OUT:', cx-96, y+20, 10, '#aef4ff', 'center');
-    const chip = function(key, x, w){
-      g.fillStyle = '#ffe45f'; g.fillRect(x, y+7, w, 18);
-      g.fillStyle = '#1a1408';
-      g.font = 'bold '+Math.round(9)+'px "Press Start 2P","LanaPixel","Courier New",monospace';
-      g.textAlign = 'center';
-      g.fillText(key, x+w/2, y+20);
-    };
-    chip('↓', cx-22, 22);
-    text('+', cx+8, y+20, 10, '#ffffff', 'center');
-    chip('JUMP', cx+34, 44);
-    g.restore();
+    const x=335,y=VH-70,w=290,h=52;
+    pixelPanel(x,y,w,h,HUD_COLORS.cyan,{cut:6});
+    drawMicroLabel('VEHICLE COMMAND',x+14,y+15,HUD_COLORS.cyan);
+    pixelText('DISMOUNT',x+14,y+36,10,HUD_COLORS.white,'left');
+    function chip(label,cx,cw){
+      g.fillStyle='#edece6'; g.fillRect(cx-cw/2,y+12,cw,28);
+      g.fillStyle='#888b88'; g.fillRect(cx-cw/2,y+37,cw,3);
+      g.strokeStyle='#111820'; g.strokeRect(cx-cw/2+.5,y+12.5,cw-1,27);
+      pixelText(label,cx,y+31,label==='JUMP'?7:11,'#111','center',{shadow:false});
+    }
+    chip('↓',x+174,34);
+    pixelText('+',x+204,y+32,9,HUD_COLORS.amber,'center');
+    chip('JUMP',x+247,58);
   }
 
-  // --- Help screen (drawHelp from game.js) ---
+  // --- Help screen ---
   function drawHelpScreen(){
     if(!G.showHelp) return;
-    g.fillStyle = 'rgba(3,7,14,0.82)'; g.fillRect(0, 0, VW, VH);
-    text('FIELD MANUAL', VW/2, 56, 34, '#ffe28a', 'center');
-    const rows = [
-      ['01', 'MOVE', '#dce8ee'],
-      ['02', 'COMBAT', '#ffffff'],
-      ['03', 'VEHICLE', '#9aff8a'],
-      ['04', 'SYSTEM', '#aeb8c2'],
-      ['05', 'SPIDER-TANK', '#ffb347'],
+    g.fillStyle='rgba(2,6,11,0.93)'; g.fillRect(0,0,VW,VH);
+    const ox=44,oy=28,ow=872,oh=484;
+    pixelPanel(ox,oy,ow,oh,HUD_COLORS.amber,{cut:11});
+    g.fillStyle=HUD_COLORS.amber; g.fillRect(ox+20,oy+18,8,8);
+    drawMicroLabel('OPS DATABASE // 01',ox+40,oy+24,HUD_COLORS.amber);
+    pixelText('FIELD MANUAL',ox+20,oy+58,21,HUD_COLORS.white,'left');
+    drawMicroLabel('RUN & GUN SYSTEM REFERENCE',ox+ow-20,oy+55,HUD_COLORS.cyan,'right');
+    g.fillStyle='rgba(122,151,163,0.3)'; g.fillRect(ox+20,oy+70,ow-40,1);
+
+    const cards=[
+      {n:'01',title:'MOVE',sub:'WASD / ARROW KEYS',color:HUD_COLORS.cyan},
+      {n:'02',title:'COMBAT',sub:'FIRE · GRENADE · DASH',color:HUD_COLORS.amber},
+      {n:'03',title:'VEHICLE',sub:'MOUNT HEAVY HARDWARE',color:HUD_COLORS.green},
+      {n:'04',title:'SYSTEM',sub:'PAUSE · MAP · LOADOUT',color:HUD_COLORS.violet}
     ];
-    for(let i = 0; i < rows.length; i++){
-      const y = 115+i*72;
-      g.fillStyle = 'rgba(255,255,255,0.045)'; g.fillRect(130, y-27, 700, 52);
-      g.fillStyle = rows[i][2]; g.fillRect(130, y-27, 3, 52);
-      text(rows[i][0], 151, y+5, 12, '#ffb347');
-      drawHelpDiagram(i, 185, y-25);
-      text(rows[i][1], 290, y+5, 11, rows[i][2]);
+    for(let i=0;i<cards.length;i++){
+      const col=i%2,row=Math.floor(i/2);
+      const x=ox+20+col*416,y=oy+84+row*108,w=396,h=92,c=cards[i];
+      pixelPanel(x,y,w,h,c.color,{cut:5});
+      g.fillStyle=c.color; g.fillRect(x+12,y+12,34,22);
+      pixelText(c.n,x+29,y+28,8,HUD_COLORS.ink,'center',{shadow:false});
+      drawHelpDiagram(i,x+58,y+23);
+      pixelText(c.title,x+164,y+34,11,HUD_COLORS.white,'left');
+      drawMicroLabel(c.sub,x+164,y+55,c.color);
+      g.fillStyle='rgba(120,149,161,0.25)'; g.fillRect(x+164,y+67,w-180,2);
+      g.fillStyle=c.color; g.fillRect(x+164,y+67,70+i*22,2);
     }
-    text('Tip: Rebind controls in Settings (ESC)', VW/2, 462, 13, '#ffe28a', 'center');
-    text('Press ESC or click to close', VW/2, 515, 15, '#ffffff', 'center');
+
+    const x=ox+20,y=oy+300,w=ow-40,h=92;
+    pixelPanel(x,y,w,h,'#ff934f',{cut:5});
+    g.fillStyle='#ff934f'; g.fillRect(x+12,y+12,34,22);
+    pixelText('05',x+29,y+28,8,HUD_COLORS.ink,'center',{shadow:false});
+    drawHelpDiagram(4,x+62,y+22);
+    pixelText('SPIDER-TANK',x+235,y+34,11,HUD_COLORS.white,'left');
+    drawMicroLabel('TARGET LIMBS · CONTROL THE BATTLEFIELD',x+235,y+55,'#ffb47e');
+    g.fillStyle='rgba(255,147,79,0.32)'; g.fillRect(x+235,y+67,w-255,2);
+    g.fillStyle='#ff934f'; g.fillRect(x+235,y+67,238,2);
+
+    g.fillStyle='rgba(122,151,163,0.3)'; g.fillRect(ox+20,oy+410,ow-40,1);
+    drawMicroLabel('TIP // REBIND CONTROLS IN SETTINGS',ox+20,oy+444,HUD_COLORS.amber);
+    pixelText('ESC / CLICK TO CLOSE',ox+ow-20,oy+447,8,HUD_COLORS.white,'right');
   }
 
-  function drawHelpKey(label, x, y, w){
-    const width = w || 28;
-    g.fillStyle = '#202936'; g.fillRect(x, y, width, 22);
-    g.fillStyle = '#526070'; g.fillRect(x, y, width, 2);
-    g.strokeStyle = '#93a3b5'; g.strokeRect(x+0.5, y+0.5, width-1, 21);
-    text(label, x+width/2, y+15, 9, '#ffffff', 'center');
+  function drawHelpKey(label,x,y,w){
+    const width=w||28;
+    g.fillStyle='rgba(0,0,0,0.5)'; g.fillRect(x+2,y+3,width,23);
+    g.fillStyle='#e8e9e5'; g.fillRect(x,y,width,22);
+    g.fillStyle='#858b8c'; g.fillRect(x,y+19,width,3);
+    g.strokeStyle='#101820'; g.strokeRect(x+0.5,y+0.5,width-1,21);
+    pixelText(label,x+width/2,y+15,label.length>2?6:8,'#111','center',{shadow:false});
   }
 
-  function drawHelpDiagram(index, x, y){
+  function drawHelpDiagram(index,x,y){
     if(index===0){
-      drawHelpKey('W', x+30, y, 26); drawHelpKey('A', x, y+24, 26);
-      drawHelpKey('S', x+30, y+24, 26); drawHelpKey('D', x+60, y+24, 26);
+      drawHelpKey('W',x+30,y,26); drawHelpKey('A',x,y+24,26);
+      drawHelpKey('S',x+30,y+24,26); drawHelpKey('D',x+60,y+24,26);
     } else if(index===1){
-      drawHelpKey('J', x, y+12, 28); drawWeaponIcon(x+38, y+16, '#ffe76a', 'mg');
-      g.fillStyle = '#ffb347'; g.fillRect(x+66, y+20, 18, 2);
+      drawHelpKey('J',x,y+12,28); drawWeaponIconLarge(x+42,y+18,HUD_COLORS.amber,'mg',1.2);
+      g.fillStyle='#ffb347'; g.fillRect(x+72,y+22,20,3);
     } else if(index===2){
-      g.fillStyle = '#657447'; g.fillRect(x+4, y+18, 72, 22);
-      g.fillStyle = '#9aaa62'; g.fillRect(x+18, y+9, 39, 14);
-      g.fillStyle = '#28312b'; g.fillRect(x+14, y+36, 14, 8); g.fillRect(x+54, y+36, 14, 8);
-      g.fillStyle = '#d8e2ea'; g.fillRect(x+49, y+12, 36, 4);
+      g.fillStyle='#52613d'; g.fillRect(x+4,y+18,76,22);
+      g.fillStyle='#9aaa62'; g.fillRect(x+18,y+9,39,14);
+      g.fillStyle='#202a28'; g.fillRect(x+14,y+36,14,8); g.fillRect(x+56,y+36,14,8);
+      g.fillStyle='#d8e2ea'; g.fillRect(x+49,y+12,40,4);
+      g.fillStyle=HUD_COLORS.green; g.fillRect(x+7,y+20,3,16);
     } else if(index===4){
-      drawHelpKey('J', x, y+12, 28);
-      g.fillStyle = '#ffb347'; g.fillRect(x+34, y+14, 12, 2);
-      g.beginPath(); g.moveTo(x+40, y+8); g.lineTo(x+34, y+14); g.lineTo(x+46, y+14); g.closePath(); g.fill();
-      g.fillStyle = '#ffb347'; g.fillRect(x+48, y+4, 22, 2);
-      g.fillRect(x+48, y+24, 22, 2);
-      g.beginPath(); g.moveTo(x+52, y+2); g.lineTo(x+48, y+6); g.lineTo(x+56, y+6); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(x+66, y+4); g.lineTo(x+70, y); g.lineTo(x+70, y+8); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(x+52, y+22); g.lineTo(x+48, y+26); g.lineTo(x+56, y+26); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(x+66, y+24); g.lineTo(x+70, y+20); g.lineTo(x+70, y+28); g.closePath(); g.fill();
-      drawHelpKey('L', x+80, y+12, 28);
+      drawHelpKey('J',x,y+12,28);
+      g.fillStyle='#ffb347'; g.fillRect(x+34,y+14,12,2);
+      g.beginPath(); g.moveTo(x+40,y+8); g.lineTo(x+34,y+14); g.lineTo(x+46,y+14); g.closePath(); g.fill();
+      g.fillRect(x+48,y+4,22,2); g.fillRect(x+48,y+24,22,2);
+      g.beginPath(); g.moveTo(x+52,y+2); g.lineTo(x+48,y+6); g.lineTo(x+56,y+6); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(x+66,y+4); g.lineTo(x+70,y); g.lineTo(x+70,y+8); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(x+52,y+22); g.lineTo(x+48,y+26); g.lineTo(x+56,y+26); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(x+66,y+24); g.lineTo(x+70,y+20); g.lineTo(x+70,y+28); g.closePath(); g.fill();
+      drawHelpKey('L',x+80,y+12,28);
     } else {
-      drawHelpKey('ESC', x, y+12, 42); drawHelpKey('M', x+48, y+12, 28);
+      drawHelpKey('ESC',x,y+12,42); drawHelpKey('M',x+48,y+12,28);
     }
   }
 
