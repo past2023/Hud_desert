@@ -110,6 +110,28 @@
     g.restore();
   }
 
+  function compactPanel(x,y,w,h,accent,opts){
+    opts=opts||{};
+    const cut=opts.cut||4;
+    g.save();
+    cutPanelPath(x+3,y+3,w,h,cut);
+    g.fillStyle='rgba(0,0,0,0.52)'; g.fill();
+    cutPanelPath(x,y,w,h,cut);
+    g.fillStyle=opts.danger?'rgba(24,8,13,0.94)':'rgba(4,11,17,0.94)'; g.fill();
+    g.strokeStyle=opts.danger?'rgba(255,79,94,0.9)':'rgba(113,147,160,0.62)';
+    g.lineWidth=1; g.stroke();
+    g.fillStyle=accent;
+    g.fillRect(x+cut,y,Math.min(58,w-2*cut),2);
+    g.fillRect(x,y+cut,2,Math.max(4,h-cut*2));
+    g.fillRect(x+8,y+h-2,18,2);
+    g.fillRect(x+w-26,y+h-2,18,2);
+    g.fillStyle='rgba(255,255,255,0.08)';
+    for(let sy=y+7;sy<y+h-4;sy+=6) g.fillRect(x+5,sy,w-10,1);
+    g.fillStyle='rgba(255,255,255,0.6)';
+    g.fillRect(x+6,y+4,2,2); g.fillRect(x+w-8,y+4,2,2);
+    g.restore();
+  }
+
   function drawMicroLabel(label,x,y,color,align){
     pixelText(label,x,y,6,color||HUD_COLORS.muted,align||'left',{shadow:false});
   }
@@ -170,66 +192,67 @@
   }
 
   function drawPlayerStatus(accent,lastLife,pulse){
-    const x=16,y=14,w=310,h=94;
-    pixelPanel(x,y,w,h,lastLife?HUD_COLORS.red:accent,{danger:lastLife});
-    drawMarineBadge(x+12,y+15,lastLife?HUD_COLORS.red:accent,lastLife);
-    drawMicroLabel('STRIKE UNIT // 01',x+72,y+18,lastLife?HUD_COLORS.red:HUD_COLORS.cyanSoft);
-    g.fillStyle=lastLife?HUD_COLORS.red:HUD_COLORS.green;
-    g.fillRect(x+w-58,y+12,5,5);
-    drawMicroLabel(lastLife?'CRITICAL':'ACTIVE',x+w-10,y+18,lastLife?HUD_COLORS.red:HUD_COLORS.green,'right');
+    const x=12,y=12,w=276,h=76;
+    compactPanel(x,y,w,h,lastLife?HUD_COLORS.red:accent,{danger:lastLife});
+    g.save();
+    g.translate(x+10,y+13); g.scale(0.82,0.82);
+    drawMarineBadge(0,0,lastLife?HUD_COLORS.red:accent,lastLife);
+    g.restore();
 
-    drawMicroLabel('SCORE',x+72,y+34,HUD_COLORS.muted);
-    pixelText(String(G.score).padStart(7,'0'),x+72,y+53,16,HUD_COLORS.white,'left');
-    drawMicroLabel('BANK',x+w-16,y+34,HUD_COLORS.muted,'right');
-    pixelText(String(G.globalCoins).padStart(6,'0'),x+w-16,y+51,10,HUD_COLORS.amber,'right');
+    drawMicroLabel('P1 // SCORE',x+58,y+16,lastLife?HUD_COLORS.red:HUD_COLORS.cyanSoft);
+    pixelText(String(G.score).padStart(7,'0'),x+58,y+39,14,HUD_COLORS.white,'left');
+    g.fillStyle=lastLife?HUD_COLORS.red:HUD_COLORS.green; g.fillRect(x+w-51,y+11,4,4);
+    drawMicroLabel(lastLife?'CRITICAL':'ACTIVE',x+w-10,y+16,lastLife?HUD_COLORS.red:HUD_COLORS.green,'right');
+    drawMicroLabel('BANK',x+w-10,y+28,HUD_COLORS.muted,'right');
+    pixelText(String(G.globalCoins).padStart(6,'0'),x+w-10,y+40,8,HUD_COLORS.amber,'right');
 
-    g.fillStyle='rgba(123,153,166,0.25)'; g.fillRect(x+70,y+60,w-82,1);
-    drawMicroLabel(lastLife?'LAST RUN':'RESERVES',x+72,y+72,lastLife?HUD_COLORS.red:HUD_COLORS.muted);
+    g.fillStyle='rgba(123,153,166,0.25)'; g.fillRect(x+57,y+47,w-67,1);
+    drawMicroLabel(lastLife?'LAST':'RES',x+58,y+66,lastLife?HUD_COLORS.red:HUD_COLORS.muted);
     if(lastLife){
       g.save(); g.globalAlpha=0.45+pulse*0.55;
-      drawLifePip(x+72,y+77,true,true); g.restore();
+      drawLifePip(x+88,y+55,true,true); g.restore();
     } else {
-      for(let i=0;i<5;i++) drawLifePip(x+72+i*19,y+77,i<Math.max(0,Math.min(5,G.lives)),false);
+      for(let i=0;i<5;i++) drawLifePip(x+82+i*17,y+55,i<Math.max(0,Math.min(5,G.lives)),false);
     }
-    const meterX=x+190,meterY=y+78,meterW=72;
-    drawMicroLabel('NEXT LIFE',meterX,y+72,HUD_COLORS.amber);
-    drawPixelMeter(meterX,meterY,meterW,6,G.coins,G.COINS_PER_LIFE,HUD_COLORS.amber,10);
-    pixelText(G.coins+'/'+G.COINS_PER_LIFE,x+w-13,y+85,7,HUD_COLORS.amber,'right',{shadow:false});
+    const meterX=x+169,meterY=y+61,meterW=58;
+    drawMicroLabel('NEXT',meterX,y+57,HUD_COLORS.amber);
+    drawPixelMeter(meterX,meterY,meterW,5,G.coins,G.COINS_PER_LIFE,HUD_COLORS.amber,10);
+    pixelText(G.coins+'/'+G.COINS_PER_LIFE,x+w-10,y+67,6,HUD_COLORS.amber,'right',{shadow:false});
   }
 
   function drawWeaponStatus(weaponAccent){
     const p=G.player;
-    const x=634,y=14,w=310,h=94;
+    const x=672,y=12,w=276,h=76;
     const weapon=p.inSlug?null:WEAPONS[p.weapon];
     const ammo=p.inSlug?p.inSlug.hp:(p.weapon==='pistol'?'∞':Math.max(0,p.ammo));
     const ammoMax=p.inSlug?p.inSlug.maxHp:(weapon?weapon.ammo:1);
     const danger=!p.inSlug&&p.weapon!=='pistol'&&Number(ammo)<=ammoMax*0.2;
-    pixelPanel(x,y,w,h,danger?HUD_COLORS.red:weaponAccent,{danger:danger});
+    compactPanel(x,y,w,h,danger?HUD_COLORS.red:weaponAccent,{danger:danger});
 
-    g.fillStyle='rgba(0,0,0,0.58)'; g.fillRect(x+12,y+16,56,54);
-    g.strokeStyle='rgba(123,158,172,0.42)'; g.strokeRect(x+12.5,y+16.5,55,53);
-    g.fillStyle=weaponAccent; g.fillRect(x+12,y+16,3,54);
-    drawWeaponIconLarge(x+22,y+34,weaponAccent,p.inSlug?'rocket':p.weapon,1.65);
-    drawMicroLabel('PRIMARY // '+String(weaponList.indexOf(p.weapon)+1).padStart(2,'0'),x+80,y+18,weaponAccent);
-    pixelText(p.inSlug?tr('vehicle.weapon'):tr(weapon.nameKey),x+80,y+38,10,HUD_COLORS.white,'left');
-    drawMicroLabel(p.inSlug?'ARMOR':'AMMO',x+w-15,y+18,danger?HUD_COLORS.red:HUD_COLORS.muted,'right');
-    pixelText(String(ammo),x+w-14,y+48,22,danger?HUD_COLORS.red:HUD_COLORS.white,'right');
-    drawPixelMeter(x+80,y+57,w-96,7,p.weapon==='pistol'?1:Number(ammo),p.weapon==='pistol'?1:ammoMax,danger?HUD_COLORS.red:weaponAccent,14);
+    g.fillStyle='rgba(0,0,0,0.52)'; g.fillRect(x+10,y+13,46,42);
+    g.strokeStyle='rgba(123,158,172,0.42)'; g.strokeRect(x+10.5,y+13.5,45,41);
+    g.fillStyle=weaponAccent; g.fillRect(x+10,y+13,2,42);
+    drawWeaponIconLarge(x+18,y+27,weaponAccent,p.inSlug?'rocket':p.weapon,1.4);
+    drawMicroLabel('PRIMARY // '+String(weaponList.indexOf(p.weapon)+1).padStart(2,'0'),x+68,y+16,weaponAccent);
+    pixelText(p.inSlug?tr('vehicle.weapon'):tr(weapon.nameKey),x+68,y+35,9,HUD_COLORS.white,'left');
+    drawMicroLabel(p.inSlug?'ARMOR':'AMMO',x+w-12,y+16,danger?HUD_COLORS.red:HUD_COLORS.muted,'right');
+    pixelText(String(ammo),x+w-11,y+38,18,danger?HUD_COLORS.red:HUD_COLORS.white,'right');
+    drawPixelMeter(x+68,y+44,w-80,6,p.weapon==='pistol'?1:Number(ammo),p.weapon==='pistol'?1:ammoMax,danger?HUD_COLORS.red:weaponAccent,14);
 
-    g.fillStyle='rgba(123,153,166,0.25)'; g.fillRect(x+80,y+70,w-94,1);
+    g.fillStyle='rgba(123,153,166,0.25)'; g.fillRect(x+68,y+55,w-79,1);
     const secondaryColor=p.jetpackT>0?'#ffb347':p.homingMissiles>0?HUD_COLORS.cyan:HUD_COLORS.green;
     const secondaryCount=p.inSlug?p.inSlug.hp:p.jetpackT>0?Math.ceil(p.jetpackT):(p.homingMissiles>0?p.homingMissiles:p.grenades);
-    drawGrenadeIcon(x+82,y+74,secondaryColor);
-    drawMicroLabel(p.jetpackT>0?'JETPACK':p.homingMissiles>0?'HOMING':'ORDNANCE',x+106,y+80,secondaryColor);
-    pixelText(String(Math.max(0,secondaryCount)).padStart(2,'0'),x+w-14,y+86,10,HUD_COLORS.white,'right');
+    drawGrenadeIcon(x+70,y+57,secondaryColor);
+    drawMicroLabel(p.jetpackT>0?'JETPACK':p.homingMissiles>0?'HOMING':'ORDNANCE',x+94,y+66,secondaryColor);
+    pixelText(String(Math.max(0,secondaryCount)).padStart(2,'0'),x+w-11,y+68,9,HUD_COLORS.white,'right');
   }
 
   function drawModeChip(){
     if(G.mode!=='survival') return;
-    const x=386,y=14,w=188,h=35;
-    pixelPanel(x,y,w,h,HUD_COLORS.amber,{cut:5});
-    drawMicroLabel('MODE // SURVIVAL',x+12,y+13,HUD_COLORS.amber);
-    pixelText('WAVE '+String(G.wave||0).padStart(2,'0'),x+w-12,y+25,10,HUD_COLORS.white,'right');
+    const x=398,y=12,w=164,h=30;
+    compactPanel(x,y,w,h,HUD_COLORS.amber,{cut:4});
+    drawMicroLabel('MODE // SURVIVAL',x+10,y+13,HUD_COLORS.amber);
+    pixelText('W'+String(G.wave||0).padStart(2,'0'),x+w-9,y+22,9,HUD_COLORS.white,'right');
   }
 
   function drawPickupNotice(){
@@ -237,61 +260,60 @@
     const pickup=G.pickups[0];
     const isWeapon=!!WEAPONS[pickup.type];
     const color=pickup.type==='homing'?HUD_COLORS.cyan:pickup.type==='grenades'?HUD_COLORS.green:HUD_COLORS.amber;
-    const x=694,y=118,w=250,h=56;
-    pixelPanel(x,y,w,h,color,{cut:6});
-    drawMicroLabel('PROXIMITY // PICKUP',x+12,y+14,color);
-    if(isWeapon) drawWeaponIconLarge(x+14,y+26,color,pickup.type,1.3);
-    else drawGrenadeIcon(x+18,y+25,color);
+    const x=722,y=96,w=226,h=46;
+    compactPanel(x,y,w,h,color,{cut:4});
+    drawMicroLabel('NEARBY // PICKUP',x+10,y+13,color);
+    if(isWeapon) drawWeaponIconLarge(x+12,y+22,color,pickup.type,1.05);
+    else {g.save();g.translate(x+14,y+21);g.scale(.82,.82);drawGrenadeIcon(0,0,color);g.restore();}
     const label=isWeapon?tr(WEAPONS[pickup.type].nameKey):(pickup.type==='homing'?tr('hud.guided',{count:10}):pickup.type==='jetpack'?tr('pickup.jetpack'):tr('hud.grenade',{count:6}));
-    pixelText(label,x+58,y+36,9,HUD_COLORS.white,'left');
-    pixelText('»',x+w-14,y+37,14,color,'right');
-    if(isWeapon) drawMicroLabel('EQUIPPED: '+tr(WEAPONS[G.player.weapon].nameKey),x+58,y+49,HUD_COLORS.muted);
+    pixelText(label,x+48,y+31,8,HUD_COLORS.white,'left');
+    pixelText('»',x+w-10,y+31,11,color,'right');
+    if(isWeapon) drawMicroLabel('EQ '+tr(WEAPONS[G.player.weapon].nameKey),x+48,y+41,HUD_COLORS.muted);
   }
 
   function drawComboStatus(){
     if(!(G.combo.t>0&&G.combo.n>=2)) return;
-    const y=G.mode==='survival'?57:14;
-    const x=384,w=192,h=38;
+    const y=G.mode==='survival'?48:12;
+    const x=389,w=182,h=32;
     const color=G.combo.n>=8?HUD_COLORS.amber:HUD_COLORS.cyan;
-    pixelPanel(x,y,w,h,color,{cut:5});
-    drawMicroLabel('COMBAT CHAIN',x+12,y+13,color);
-    pixelText(String(G.combo.n).padStart(2,'0')+'x',x+w-12,y+25,13,HUD_COLORS.white,'right');
-    drawPixelMeter(x+12,y+27,112,4,G.combo.t,2.2,color,10);
+    compactPanel(x,y,w,h,color,{cut:4});
+    drawMicroLabel('CHAIN',x+10,y+13,color);
+    pixelText(String(G.combo.n).padStart(2,'0')+'x',x+w-10,y+22,11,HUD_COLORS.white,'right');
+    drawPixelMeter(x+10,y+22,108,4,G.combo.t,2.2,color,10);
   }
 
   function drawCompanionStatus(){
     if(!G.companionActive) return;
-    const x=16,y=G.boss?VH-112:VH-61,w=226,h=45;
-    pixelPanel(x,y,w,h,HUD_COLORS.violet,{cut:5});
-    g.fillStyle='#241633'; g.fillRect(x+10,y+9,30,27);
-    g.fillStyle='#39404a'; g.fillRect(x+15,y+8,20,10); g.fillRect(x+12,y+16,26,15);
-    g.fillStyle=HUD_COLORS.green; g.fillRect(x+17,y+21,4,3); g.fillRect(x+29,y+21,4,3);
-    drawMicroLabel('ALLY // DRONE',x+50,y+14,HUD_COLORS.violet);
-    pixelText('MARQUIS',x+50,y+29,9,HUD_COLORS.white,'left');
+    const x=12,y=G.boss?VH-94:VH-50,w=204,h=36;
+    compactPanel(x,y,w,h,HUD_COLORS.violet,{cut:4});
+    g.fillStyle='#241633'; g.fillRect(x+8,y+7,25,22);
+    g.fillStyle='#39404a'; g.fillRect(x+12,y+7,17,8); g.fillRect(x+10,y+14,21,12);
+    g.fillStyle=HUD_COLORS.green; g.fillRect(x+14,y+18,3,3); g.fillRect(x+24,y+18,3,3);
+    drawMicroLabel('ALLY // DRONE',x+42,y+12,HUD_COLORS.violet);
+    pixelText('MARQUIS',x+42,y+25,8,HUD_COLORS.white,'left');
     const remain=Math.ceil(30+Math.sin(G.time)*10);
-    pixelText(String(remain),x+w-12,y+29,9,HUD_COLORS.violet,'right');
-    drawPixelMeter(x+50,y+35,w-64,4,remain,60,HUD_COLORS.violet,12);
+    pixelText(String(remain),x+w-9,y+25,8,HUD_COLORS.violet,'right');
+    drawPixelMeter(x+42,y+29,w-53,3,remain,60,HUD_COLORS.violet,12);
   }
 
   function drawBossStatus(){
     if(!(G.boss&&G.boss.state!=='enter')) return;
-    const x=180,y=VH-61,w=600,h=45;
+    const x=200,y=VH-52,w=560,h=36;
     const ratio=G.boss.maxHp?G.boss.hp/G.boss.maxHp:0;
     const color=ratio<0.35?'#ff2f58':'#ff654f';
-    pixelPanel(x,y,w,h,color,{danger:true,cut:6});
-    drawMicroLabel('THREAT // BOSS',x+14,y+14,color);
-    pixelText(tr(G.boss.nameKey||'boss.name'),x+126,y+16,9,HUD_COLORS.white,'left');
-    pixelText(Math.ceil(ratio*100)+'%',x+w-14,y+17,8,color,'right');
-    drawPixelMeter(x+14,y+27,w-28,8,G.boss.hp,G.boss.maxHp,color,24);
+    compactPanel(x,y,w,h,color,{danger:true,cut:4});
+    drawMicroLabel('BOSS',x+11,y+13,color);
+    pixelText(tr(G.boss.nameKey||'boss.name'),x+70,y+15,8,HUD_COLORS.white,'left');
+    pixelText(Math.ceil(ratio*100)+'%',x+w-10,y+15,7,color,'right');
+    drawPixelMeter(x+11,y+23,w-22,6,G.boss.hp,G.boss.maxHp,color,24);
   }
 
   function drawGodMode(){
     if(!G.godMode) return;
-    const x=VW-174,y=G.boss?VH-101:VH-43,w=158,h=27;
-    pixelPanel(x,y,w,h,HUD_COLORS.green,{cut:4});
-    g.fillStyle=HUD_COLORS.green; g.fillRect(x+10,y+10,6,6);
-    drawMicroLabel('SYSTEM',x+24,y+12,HUD_COLORS.green);
-    pixelText('GOD MODE',x+w-10,y+19,8,HUD_COLORS.white,'right');
+    const x=VW-154,y=G.boss?VH-84:VH-38,w=142,h=23;
+    compactPanel(x,y,w,h,HUD_COLORS.green,{cut:3});
+    g.fillStyle=HUD_COLORS.green; g.fillRect(x+8,y+8,5,5);
+    drawMicroLabel('GOD MODE',x+w-8,y+15,HUD_COLORS.green,'right');
   }
 
   // --- Fake i18n (minimal) ---
@@ -455,27 +477,27 @@
     if(G.mode==='survival'&&G.survStreak>=3){
       const color=G.survStreak>=20?HUD_COLORS.cyan:G.survStreak>=16?HUD_COLORS.violet:G.survStreak>=12?HUD_COLORS.red:G.survStreak>=8?'#ff9138':HUD_COLORS.amber;
       const label=G.survStreak>=20?'LEGENDARY':G.survStreak>=16?'GODLIKE':G.survStreak>=12?'RAMPAGE':G.survStreak>=8?'UNSTOPPABLE':'KILL STREAK';
-      const sy=(G.combo.t>0&&G.combo.n>=2)?102:57;
-      const sx=368,sw=224,sh=37;
-      pixelPanel(sx,sy,sw,sh,color,{cut:5});
-      drawMicroLabel('STREAK // '+label,sx+12,sy+13,color);
-      pixelText('x'+String(G.survStreak).padStart(2,'0'),sx+sw-12,sy+26,12,HUD_COLORS.white,'right');
-      g.fillStyle=color; g.fillRect(sx+12,sy+27,122,3);
+      const sy=(G.combo.t>0&&G.combo.n>=2)?86:48;
+      const sx=382,sw=196,sh=30;
+      compactPanel(sx,sy,sw,sh,color,{cut:4});
+      drawMicroLabel('STREAK // '+label,sx+10,sy+12,color);
+      pixelText('x'+String(G.survStreak).padStart(2,'0'),sx+sw-10,sy+21,10,HUD_COLORS.white,'right');
+      g.fillStyle=color; g.fillRect(sx+10,sy+22,106,3);
     }
 
     if(G.mode==='survival'&&G.waveBanner>0){
       const alpha=G.waveBanner<0.4?G.waveBanner/0.4:1;
       g.save(); g.globalAlpha=Math.max(0,Math.min(1,alpha));
-      const bx=300,by=205,bw=360,bh=116;
-      pixelPanel(bx,by,bw,bh,G.isBossWave?HUD_COLORS.red:HUD_COLORS.amber,{danger:!!G.isBossWave,cut:9});
+      const bx=330,by=219,bw=300,bh=94;
+      compactPanel(bx,by,bw,bh,G.isBossWave?HUD_COLORS.red:HUD_COLORS.amber,{danger:!!G.isBossWave,cut:6});
       g.fillStyle=G.isBossWave?HUD_COLORS.red:HUD_COLORS.amber;
-      g.fillRect(bx-24,by+20,24,3); g.fillRect(bx+bw,by+20,24,3);
-      drawMicroLabel(G.isBossWave?'PRIORITY ALERT':'COMBAT PHASE',VW/2,by+25,G.isBossWave?HUD_COLORS.red:HUD_COLORS.amber,'center');
-      pixelText('WAVE '+String(G.wave).padStart(2,'0'),VW/2,by+66,27,HUD_COLORS.white,'center');
-      pixelText(G.isBossWave?'BOSS WAVE':'GET READY',VW/2,by+92,9,G.isBossWave?HUD_COLORS.red:HUD_COLORS.cyanSoft,'center');
+      g.fillRect(bx-18,by+17,18,2); g.fillRect(bx+bw,by+17,18,2);
+      drawMicroLabel(G.isBossWave?'PRIORITY ALERT':'COMBAT PHASE',VW/2,by+20,G.isBossWave?HUD_COLORS.red:HUD_COLORS.amber,'center');
+      pixelText('WAVE '+String(G.wave).padStart(2,'0'),VW/2,by+55,23,HUD_COLORS.white,'center');
+      pixelText(G.isBossWave?'BOSS WAVE':'GET READY',VW/2,by+75,8,G.isBossWave?HUD_COLORS.red:HUD_COLORS.cyanSoft,'center');
       for(let i=0;i<7;i++){
         g.fillStyle=i<4?(G.isBossWave?HUD_COLORS.red:HUD_COLORS.amber):'rgba(110,130,140,0.25)';
-        g.fillRect(bx+129+i*16,by+101,10,3);
+        g.fillRect(bx+100+i*15,by+84,9,3);
       }
       g.restore();
     } else if(G.mode==='survival'&&G.waveBreakT>0&&G.wave>0){
@@ -488,19 +510,19 @@
     if(G.survChatMsg){
       const isEnemy=G.survChatSide==='enemy';
       const color=isEnemy?HUD_COLORS.red:HUD_COLORS.cyan;
-      const x=16,y=122,w=372,h=68;
-      pixelPanel(x,y,w,h,color,{danger:isEnemy,cut:6});
-      g.fillStyle=isEnemy?'#35141b':'#102f42'; g.fillRect(x+11,y+11,46,46);
-      g.strokeStyle=color; g.strokeRect(x+11.5,y+11.5,45,45);
+      const x=12,y=96,w=344,h=56;
+      compactPanel(x,y,w,h,color,{danger:isEnemy,cut:4});
+      g.fillStyle=isEnemy?'#35141b':'#102f42'; g.fillRect(x+9,y+9,38,38);
+      g.strokeStyle=color; g.strokeRect(x+9.5,y+9.5,37,37);
       g.fillStyle=isEnemy?'#8f3140':'#2c7d9a';
-      g.fillRect(x+21,y+20,26,9); g.fillRect(x+17,y+29,34,17);
-      g.fillStyle='#05090f'; g.fillRect(x+22,y+34,5,4); g.fillRect(x+41,y+34,5,4);
-      g.fillStyle=color; g.fillRect(x+18,y+50,32,3);
-      drawMicroLabel(isEnemy?'HOSTILE TRANSMISSION':'ALLY TRANSMISSION',x+68,y+17,color);
-      pixelText(tr(isEnemy?'dialogue.enemyName':'dialogue.heroName'),x+w-13,y+17,7,HUD_COLORS.amber,'right');
-      pixelText(G.survChatMsg,x+68,y+43,8,HUD_COLORS.white,'left');
-      g.fillStyle='rgba(122,151,163,0.3)'; g.fillRect(x+68,y+52,w-82,2);
-      g.fillStyle=color; g.fillRect(x+68,y+52,Math.round((w-82)*Math.max(0,Math.min(1,G.survChatT/10))),2);
+      g.fillRect(x+17,y+16,22,7); g.fillRect(x+14,y+23,28,14);
+      g.fillStyle='#05090f'; g.fillRect(x+18,y+27,4,3); g.fillRect(x+34,y+27,4,3);
+      g.fillStyle=color; g.fillRect(x+15,y+40,26,2);
+      drawMicroLabel(isEnemy?'HOSTILE COMMS':'ALLY COMMS',x+57,y+14,color);
+      pixelText(tr(isEnemy?'dialogue.enemyName':'dialogue.heroName'),x+w-10,y+14,6,HUD_COLORS.amber,'right');
+      pixelText(G.survChatMsg,x+57,y+35,7,HUD_COLORS.white,'left');
+      g.fillStyle='rgba(122,151,163,0.3)'; g.fillRect(x+57,y+43,w-68,2);
+      g.fillStyle=color; g.fillRect(x+57,y+43,Math.round((w-68)*Math.max(0,Math.min(1,G.survChatT/10))),2);
     }
 
     if(G.bossCardT>0&&G.boss){
@@ -508,19 +530,19 @@
       const leave=Math.min(1,G.bossCardT*2);
       g.save(); g.globalAlpha=Math.max(0,enter*leave);
       g.fillStyle='rgba(0,0,0,0.83)';
-      g.fillRect(0,0,VW,22); g.fillRect(0,VH-22,VW,22);
+      g.fillRect(0,0,VW,7); g.fillRect(0,VH-7,VW,7);
       for(let x=0;x<VW;x+=32){
         g.fillStyle=(x/32)%2===0?HUD_COLORS.red:'rgba(255,79,94,0.2)';
-        g.fillRect(x,20,20,3); g.fillRect(VW-x-20,VH-23,20,3);
+        g.fillRect(x,5,20,2); g.fillRect(VW-x-20,VH-7,20,2);
       }
-      const bx=256,by=156,bw=448,bh=132;
-      pixelPanel(bx,by,bw,bh,HUD_COLORS.red,{danger:true,cut:10});
-      drawMicroLabel('WARNING // PRIORITY THREAT',VW/2,by+24,HUD_COLORS.red,'center');
-      pixelText(tr(G.boss.nameKey||'boss.name'),VW/2,by+64,24,HUD_COLORS.white,'center');
+      const bx=284,by=169,bw=392,bh=112;
+      compactPanel(bx,by,bw,bh,HUD_COLORS.red,{danger:true,cut:7});
+      drawMicroLabel('WARNING // PRIORITY THREAT',VW/2,by+21,HUD_COLORS.red,'center');
+      pixelText(tr(G.boss.nameKey||'boss.name'),VW/2,by+55,20,HUD_COLORS.white,'center');
       const qi=Math.max(1,Math.min(4,Math.floor((3.2-G.bossCardT)/0.8)+1));
-      pixelText(tr('boss.taunt'+qi),VW/2,by+91,8,'#ffd7bd','center');
-      g.fillStyle=HUD_COLORS.red; g.fillRect(bx+72,by+105,bw-144,3);
-      drawMicroLabel('THREAT LEVEL // EXTREME',VW/2,by+121,HUD_COLORS.red,'center');
+      pixelText(tr('boss.taunt'+qi),VW/2,by+78,7,'#ffd7bd','center');
+      g.fillStyle=HUD_COLORS.red; g.fillRect(bx+64,by+90,bw-128,2);
+      drawMicroLabel('THREAT LEVEL // EXTREME',VW/2,by+103,HUD_COLORS.red,'center');
       g.restore();
     }
 
