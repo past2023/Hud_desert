@@ -56,170 +56,279 @@
   // Sprites are string pixel-maps. '.' = transparent. Every row must be the
   // same length — validated on boot (see validateSprites()).
   const SPR = {};
-  function spr(id, rows, pal){ SPR[id] = { id:id, rows:rows, pal:pal, w:rows[0].length, h:rows.length }; }
+  // Rows are padded to the widest row, so a short row can never corrupt a map.
+  function spr(id, rows, pal){
+    let w = 0;
+    for(let i=0;i<rows.length;i++) if(rows[i].length>w) w = rows[i].length;
+    const padded = rows.map(r => r.length===w ? r : r + '.'.repeat(w-r.length));
+    SPR[id] = { id:id, rows:padded, pal:pal, w:w, h:padded.length, raw:rows };
+  }
 
   function validateSprites(){
     let ok = true;
-    for(const id in SPR){
-      const s = SPR[id];
-      for(let i=0;i<s.rows.length;i++){
-        if(s.rows[i].length !== s.w){
+    const check = (kind, id, rows, w)=>{
+      for(let i=0;i<rows.length;i++){
+        if(rows[i].length !== w){
           ok = false;
-          console.error('[sprite] "'+id+'" row '+i+' is '+s.rows[i].length+'px, expected '+s.w);
+          console.error('['+kind+'] "'+id+'" row '+i+' is '+rows[i].length+'px, expected '+w);
         }
+      }
+    };
+    for(const id in SPR) check('sprite', id, SPR[id].raw.map(r=>r.padEnd(SPR[id].w,'.')), SPR[id].w);
+    for(const id in GUNS){
+      const gn = GUNS[id];
+      for(let i=0;i<gn.raw.length;i++){
+        if(gn.raw[i].length > GUN_W){
+          ok = false;
+          console.error('[gun] "'+id+'" row '+i+' is '+gn.raw[i].length+'px, max '+GUN_W);
+        }
+      }
+      if(gn.raw.length !== GUN_H){
+        ok = false;
+        console.error('[gun] "'+id+'" has '+gn.raw.length+' rows, expected '+GUN_H);
       }
     }
     return ok;
   }
 
+  // colour helpers (accent tinting for weapon art)
+  function hexRGB(h){
+    h = h.replace('#','');
+    if(h.length===3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+  }
+  function rgbHex(r,g2,b){
+    const c = v=>('0'+Math.round(clamp(v,0,255)).toString(16)).slice(-2);
+    return '#'+c(r)+c(g2)+c(b);
+  }
+  function mixHex(a,b,t){
+    const A = hexRGB(a), B = hexRGB(b);
+    return rgbHex(A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t, A[2]+(B[2]-A[2])*t);
+  }
+  const lighten = (h,t)=> mixHex(h,'#ffffff',t);
+  const darken  = (h,t)=> mixHex(h,'#05080e',t);
+
   // ---- heart -----------------------------------------------------------
   spr('heart', [
-    '.OOO.OOO.',
-    'OHHHOHHHO',
-    'OHRRRRRRO',
-    'OHRRRRRRO',
-    '.ORRRRRO.',
-    '..ORRRO..',
-    '...ORO...',
-    '....O....'
-  ], { O:'#3d0910', H:'#ff9aa5', R:'#ff3b4e' });
+    '..OO...OO..',
+    '.OWWO.OHHO.',
+    'OWWHHOHHHHO',
+    'OWHHRRRRRHO',
+    'OHHRRRRRRRO',
+    'OHRRRRRRRDO',
+    '.ORRRRRRDO.',
+    '.ODRRRRDO..',
+    '..ODRRDO...',
+    '...ODDO....',
+    '....OO.....'
+  ], { O:'#3a060f', W:'#ffd6da', H:'#ff8f9c', R:'#ff3b4e', D:'#c11f37' });
 
   // ---- coin ------------------------------------------------------------
   spr('coin', [
-    '..OOOOO..',
-    '.OGGGGGO.',
-    'OGGYYYGGO',
-    'OGYYHYYGO',
-    'OGYHHHYGO',
-    'OGYYHYYGO',
-    'OGGYYYGGO',
-    '.OGGGGGO.',
-    '..OOOOO..'
-  ], { O:'#4a2c07', G:'#a2711a', Y:'#ffc31f', H:'#fff2b8' });
+    '....OOOO....',
+    '..OORRRROO..',
+    '.ORHWYYYRRO.',
+    'ORHWYYYYYDRO',
+    'ORWYYYEYYYDO',
+    'ORYYYEEEYYDO',
+    'ORYYEEEEEYDO',
+    'ORYYYEEEYYDO',
+    'ORHYYYEYYDRO',
+    '.ORYYYYYYDO.',
+    '..OODDDDOO..',
+    '....OOOO....'
+  ], { O:'#3d2405', R:'#a2711a', Y:'#ffc31f', W:'#fff6d0', H:'#ffe98a', D:'#8a5a12', E:'#7a4a0c' });
 
   // ---- skull -----------------------------------------------------------
   spr('skull', [
-    '..OOOOO..',
-    '.OWWWWWO.',
-    'OWWWWWWWO',
-    'OWKKWKKWO',
-    'OWKKWKKWO',
-    '.OWWKWWO.',
-    '..OWKWO..',
-    '...OOO...'
-  ], { O:'#2a0c10', W:'#e8eef5', K:'#1a0a10' });
+    '...OOOOO...',
+    '..OWWWWWO..',
+    '.OWWWWWWSO.',
+    'OWWWWWWWWSO',
+    'OWKKWWWKKSO',
+    'OWKKWWWKKSO',
+    'OWWWWKWWWSO',
+    '.OWWKKKWWO.',
+    '..OWKWKWO..',
+    '..OWSWSWO..',
+    '...OOOOO...'
+  ], { O:'#241016', W:'#eef4fa', S:'#a8b6c6', K:'#180a10' });
 
-  // ---- sparkle / star --------------------------------------------------
+  // ---- sparkle ---------------------------------------------------------
   spr('star', [
-    '...Y...',
-    '...Y...',
-    '..YHY..',
-    'YYHHHYY',
-    '..YHY..',
-    '...Y...',
-    '...Y...'
-  ], { Y:'#ffc31f', H:'#fff6d0' });
+    '....Y....',
+    '....H....',
+    '...YHY...',
+    '..YHHHY..',
+    'YHHHWHHHY',
+    '..YHHHY..',
+    '...YHY...',
+    '....H....',
+    '....Y....'
+  ], { Y:'#ffb300', H:'#ffe98a', W:'#fffdf0' });
 
+  // ---- 5-point star ----------------------------------------------------
   spr('star5', [
-    '....O....',
-    '...OYO...',
-    '...OYO...',
-    'OOOOYOOOO',
-    '.OYYYYYO.',
-    '..OYYYO..',
-    '.OYYOYYO.',
-    'OYO...OYO',
-    'O.......O'
-  ], { O:'#5a3a06', Y:'#ffc31f' });
+    '.....O.....',
+    '....OWO....',
+    '....OWO....',
+    '...OWYO....',
+    'OOOOWYYOOOO',
+    '.OWWYYYYYO.',
+    '..OWYYYYO..',
+    '..OWYYYDO..',
+    '.OWYO.OYDO.',
+    '.OYO...ODO.',
+    '.OO.....OO.'
+  ], { O:'#5a3a06', W:'#ffe98a', Y:'#ffc31f', D:'#c08b12' });
 
   // ---- companion cat ---------------------------------------------------
   spr('cat', [
-    '.O.....O.',
-    'OPO...OPO',
-    'OFFFFFFFO',
-    'OFGFFFGFO',
-    'OFGFPFGFO',
-    'OFFKKKFFO',
-    '.OFFFFFO.',
-    '..OOOOO..'
-  ], { O:'#1c1026', F:'#5b4670', G:'#7dff9a', P:'#ff9ad2', K:'#2b1a38' });
+    '.OO......OO.',
+    '.OPO....OPO.',
+    '.OFPOOOOPFO.',
+    'OFFFFFFFFFFO',
+    'OFVVVVVVVVFO',
+    'OFVGCVVCGVFO',
+    'OFVVVVVVVVFO',
+    'OFFFFNNFFFFO',
+    '.OFFKKKKFFO.',
+    '..OFFFFFFO..',
+    '...OOOOOO...'
+  ], { O:'#180d21', F:'#6b5185', P:'#8f6fae', V:'#241733', G:'#7dff9a', C:'#dcffe6', N:'#ff9ad2', K:'#2b1a38' });
 
   // ---- shield ----------------------------------------------------------
   spr('shield', [
-    'OOOOOOOOO',
-    'OBWBBBBBO',
-    'OBWBBBBBO',
-    'OBBBBBBBO',
-    'OBBBBBBBO',
-    '.OBBBBBO.',
-    '.OBBBBBO.',
-    '..OBBBO..',
-    '...OBO...',
-    '....O....'
-  ], { O:'#0d3a24', B:'#7dff9a', W:'#dcffe6' });
+    'OOOOOOOOOOO',
+    'OWBBBBBBBBO',
+    'OWBBBGGBBBO',
+    'OWBBGGGGBBO',
+    'OWBBBGGBBBO',
+    'OWBBBGGBBDO',
+    '.OWBBBBBDO.',
+    '.OWBBBBDO..',
+    '..OWBBDO...',
+    '...OWDO....',
+    '....OO.....'
+  ], { O:'#0b3320', B:'#47d47a', W:'#d8ffe6', G:'#eafff0', D:'#1f8a4c' });
 
   // ---- jetpack ---------------------------------------------------------
   spr('jetpack', [
-    '.OOO.OOO.',
-    'OTTTOTTTO',
-    'OTWTOTWTO',
-    'OTTTOTTTO',
-    'OTTTTTTTO',
-    'OTTTOTTTO',
-    '.OTO.OTO.',
-    '..F...F..',
-    '..R...R..',
-    '...R.R...'
-  ], { O:'#3a2205', T:'#ffae42', W:'#fff0c8', F:'#fff2b8', R:'#ff7a2f' });
+    '..OOO...OOO..',
+    '.OWTO...OTDO.',
+    '.OWTOOOOOTDO.',
+    '.OWTAAAAATDO.',
+    '.OWTAGGGATDO.',
+    '.OWTACGCATDO.',
+    '.OWTAAAAATDO.',
+    '.OWTOOOOOTDO.',
+    '.OWTO...OTDO.',
+    '.OOTO...OTOO.',
+    '..OOO...OOO..',
+    '...F.....F...',
+    '..FRF...FRF..',
+    '..RRR...RRR..'
+  ], { O:'#331d05', T:'#d98b2a', W:'#ffd9a0', D:'#96601a', A:'#ffae42', G:'#ffd9a0', C:'#fff2b8', F:'#fff2b8', R:'#ff7a2f' });
 
-  // ---- grenade ---------------------------------------------------------
+  // ---- plasma grenade --------------------------------------------------
   spr('grenade', [
-    '....OO...',
-    '...OWWO..',
-    '..OOGGOO.',
-    '.OGGGGGGO',
-    'OGHGGGGGO',
-    'OGHGGGGGO',
-    'OGGGGGGGO',
-    'OGGGGGGGO',
-    '.OGGGGGO.',
-    '..OOOOO..'
-  ], { O:'#0f2413', W:'#c9d6e2', G:'#4f8a3a', H:'#9adf7a' });
+    '....OOO....',
+    '...OSSSO...',
+    '...OSWSO...',
+    '..OOSSSOO..',
+    '.OGHGGGGGO.',
+    'OGHGGGGGGDO',
+    'OAAAAAAAAAO',
+    'OGHGGGGGGDO',
+    'OGGGGGGGGDO',
+    '.OGGGGGGDO.',
+    '..OGGGGDO..',
+    '...OOOOO...'
+  ], { O:'#0c1f12', G:'#3f6f4a', H:'#8fd48a', D:'#264b2e', A:'#7dff9a', S:'#8fa3b8', W:'#e8f2ff' });
 
-  // ---- ammo round ------------------------------------------------------
+  // ---- energy cell (ammo) ---------------------------------------------
   spr('round', [
-    '.OOO.',
-    'OYWYO',
-    'OYYYO',
-    'OYYYO',
-    'OBBBO',
-    'OBBBO',
-    'OBBBO',
-    '.OOO.'
-  ], { O:'#2b1d05', Y:'#ffc31f', W:'#fff2b8', B:'#8a5a12' });
+    '.OOOOO.',
+    'OCCCCCO',
+    'OCWWWCO',
+    'OAAAAAO',
+    'OAWCWAO',
+    'OAAAAAO',
+    'OMMMMMO',
+    'OMWMMMO',
+    'OMMMMMO',
+    'OMMMMMO',
+    '.OOOOO.'
+  ], { O:'#141c26', C:'#c9d6e2', W:'#ffffff', A:'#5fe6ff', M:'#6b7a8b' });
 
   // ---- lock ------------------------------------------------------------
   spr('lock', [
-    '..OOOO..',
-    '.OSSSSO.',
-    '.OS..SO.',
-    'OOOOOOOO',
-    'OMMMMMMO',
-    'OMMKMMMO',
-    'OMMKMMMO',
-    'OOOOOOOO'
-  ], { O:'#2a1c06', S:'#c9d6e2', M:'#ffc31f', K:'#5a3a06' });
+    '...OOOOO...',
+    '..OSSSSSO..',
+    '.OSSOOOSSO.',
+    '.OSO...OSO.',
+    'OOOOOOOOOOO',
+    'OMWMMMMMMMO',
+    'OMMMKKKMMMO',
+    'OMMMKKKMMMO',
+    'OMMMMKMMMMO',
+    'OMMMMKMMMDO',
+    'OMMMMMMMMDO',
+    'OOOOOOOOOOO'
+  ], { O:'#26190a', S:'#c9d6e2', M:'#ffc31f', W:'#fff2b8', D:'#a2711a', K:'#5a3a06' });
 
-  // ---- chevron (pickup arrow) -----------------------------------------
+  // ---- chevron ---------------------------------------------------------
   spr('chev', [
-    'OO...',
-    'OYO..',
-    'OYYO.',
-    'OYYYO',
-    'OYYO.',
-    'OYO..',
-    'OO...'
-  ], { O:'#1a2029', Y:'#ffc31f' });
+    'OO.....',
+    'OWO....',
+    'OYWO...',
+    'OYYWO..',
+    'OYYYWO.',
+    'OYYWO..',
+    'OYWO...',
+    'OWO....',
+    'OO.....'
+  ], { O:'#141c26', Y:'#ffc31f', W:'#fff2b8' });
+
+  // ---- crosshair / target ---------------------------------------------
+  spr('target', [
+    '....O....',
+    '...OAO...',
+    '.OOOAOOO.',
+    '.OA...AO.',
+    'OAA.C.AAO',
+    '.OA...AO.',
+    '.OOOAOOO.',
+    '...OAO...',
+    '....O....'
+  ], { O:'#1a1020', A:'#ff5c50', C:'#fff2b8' });
+
+  // ---- wave / chevron banner marker ------------------------------------
+  spr('bolt', [
+    '....OOO..',
+    '...OAAO..',
+    '..OAAO...',
+    '.OAAWO...',
+    'OAAWWOOO.',
+    '.OWWAAAO.',
+    '..OWAAO..',
+    '...OAAO..',
+    '....OAO..',
+    '.....OO..'
+  ], { O:'#3a2c05', A:'#ffc31f', W:'#fff6d0' });
+
+  // ---- skull-and-bolt: boss phase marker -------------------------------
+  spr('core', [
+    '...OOOOO...',
+    '..OAAAAAO..',
+    '.OAAWWWAAO.',
+    'OAAWWCWWAAO',
+    'OAWWCCCWWAO',
+    'OAAWWCWWAAO',
+    '.OAAWWWAAO.',
+    '..OAAAAAO..',
+    '...OOOOO...'
+  ], { O:'#2a1020', A:'#ff5c50', W:'#ffb37a', C:'#fff6d0' });
 
   const _sprCache = new Map();
   function spriteCanvas(id, scale, variant){
@@ -288,78 +397,217 @@
   function spriteH(id, scale){ return SPR[id].h*(scale||1); }
 
   /* --------------------------------------------- 4. outlined weapon icons */
-  // Each gun is painted with flat rects inside a 30x16 cell, then an automatic
-  // 1px dark outline is baked around the silhouette (cached per type+accent).
-  const GUN_W = 30, GUN_H = 16;
-  const _gunCache = new Map();
+  // Guns are pixel-maps too, but their palette carries a per-weapon accent
+  // (energy colour) injected at bake time, and a 1px dark outline is derived
+  // from the silhouette. Rows are padded, so short rows are safe.
+  //   . transparent   k panel line   d dark metal   m mid metal   l light metal
+  //   w hot spec      s grip         p grip light   a accent      g accent glow
+  //   c core white    e emitter dark
+  const GUN_W = 32, GUN_H = 16;
+  const GUN_PAL = {
+    k:'#141c26', d:'#2b3547', m:'#5d6f85', l:'#9fb2c8', w:'#e6f1ff',
+    s:'#1b232e', p:'#3d4b5d', e:'#1d2530'
+  };
 
-  function paintGun(x, type, accent){
-    const M = '#c9d6e2', D = '#6b7a8b', S = '#3c4757', K = '#232c38';
-    const r = (a,b,w,h,c)=>{ x.fillStyle=c; x.fillRect(a,b,w,h); };
-    switch(type){
-      case 'mg':
-        r(0,5,5,7,S); r(4,4,18,6,M); r(6,5,14,2,D);
-        r(21,5,8,3,accent); r(23,3,5,1,M);
-        r(8,2,8,2,K); r(9,10,4,6,S); r(15,10,4,5,D); r(19,10,3,3,K);
-        break;
-      case 'spread':
-        r(0,6,5,7,S); r(4,5,13,6,M);
-        r(16,3,13,3,accent); r(16,8,13,3,accent);
-        r(12,11,8,3,D); r(6,11,4,5,S); r(9,3,4,2,K);
-        break;
-      case 'rocket':
-        r(1,4,23,8,M); r(4,5,14,2,D); r(6,6,10,3,accent);
-        r(0,3,3,10,S); r(23,3,6,10,accent); r(27,5,2,6,'#ffe0b0');
-        r(9,12,4,4,S); r(10,1,4,3,K); r(19,2,3,2,D);
-        break;
-      case 'flame':
-        r(0,3,9,12,accent); r(2,5,3,7,'#ffe0b0'); r(1,2,7,2,D);
-        r(8,6,13,5,M); r(10,7,9,2,D);
-        r(20,6,7,3,M); r(26,5,3,5,'#ff7a2f'); r(28,6,2,3,'#ffe0b0');
-        r(12,11,4,5,S);
-        break;
-      case 'homing':
-        r(1,5,18,7,M); r(4,6,12,2,D);
-        r(19,3,8,10,accent); r(25,5,4,6,'#ffffff');
-        r(0,2,4,4,S); r(0,11,4,4,S);
-        r(8,12,4,4,S); r(9,1,3,4,K); r(14,1,3,3,K);
-        break;
-      case 'grenades':
-        r(11,0,6,3,M); r(15,2,5,2,D);
-        r(7,3,14,13,accent); r(9,1,10,15,accent);
-        r(9,5,3,7,'#ffffff'); r(8,12,12,2,'#000000');
-        break;
-      case 'cannon':
-        r(0,3,10,11,S); r(2,5,6,7,D);
-        r(9,5,17,6,M); r(11,6,12,2,D);
-        r(24,3,6,10,accent); r(28,5,2,6,'#ffe0b0');
-        break;
-      default: // pistol
-        r(6,4,11,6,M); r(8,5,8,2,D);
-        r(16,5,10,3,accent); r(24,4,2,5,accent);
-        r(14,2,3,2,K); r(9,10,6,3,S); r(8,12,5,4,S);
-        r(15,10,2,2,K);
-        break;
-    }
+  const GUNS = {};
+  function gun(id, rows){
+    const padded = rows.map(r => r.length===GUN_W ? r : r + '.'.repeat(Math.max(0,GUN_W-r.length)));
+    GUNS[id] = { id:id, rows:padded, raw:rows };
   }
 
-  function gunCanvas(type, accent){
-    const key = type+'|'+accent;
-    let cached = _gunCache.get(key);
-    if(cached) return cached;
+  // --- energy sidearm ------------------------------------------
+  gun('pistol', [
+    '',
+    '',
+    '',
+    '.........lllllllllll',
+    '........mlwwllllllllm.....a',
+    '........mmaaaammmmmmllllllaa',
+    '........mmaggammmmmmmmmmmmaca',
+    '........mmacgammmmmmmmmmmmaca',
+    '........mmaaaammmmmmddddddaa',
+    '........ddddddddddddd.....a',
+    '........dspsss.k.k',
+    '.........spsss..k',
+    '........spsss',
+    '........spss',
+    '.......spss',
+    '.......spss'
+  ]);
+
+  // --- plasma repeater -----------------------------------------
+  gun('mg', [
+    '',
+    '..........ddddd',
+    '.........dkkkkda',
+    '......mllwwllllllllm.......a',
+    '......mmmmmmmmmmmmmmlllllllaaa',
+    '..ppppmmaaaammmmmmmmmkmkmkmagca',
+    '.sssssmmaggammmmmmmmmkmkmkmagca',
+    '.sssssmmacgammmmmmmmdddddddaaa',
+    '.sssssmmaaaammmmmmmm.......a',
+    '.sssssmmmmmmmmmmmmmm',
+    '.ddddddddddddddddddd',
+    '.......spskk.lllll',
+    '.......spsssmwmmmmm',
+    '......spsss.mwmmmmm',
+    '......spss..mwmmmmm',
+    '.....spss....ddddd'
+  ]);
+
+  // --- scatter blaster -----------------------------------------
+  gun('spread', [
+    '',
+    '..........................aa',
+    '................llllllllllaga',
+    '................mmmmmmmmmmagca',
+    '......mlwwllllllmmmmmmmmmmaga',
+    '......mmmmmmmmmmmkkkkkkkk.aa',
+    '..ppppmmaaaammmmm',
+    '.sssssmmaggammmmm',
+    '.sssssmmaggammmmmkkkkkkkk.aa',
+    '.sssssmmaaaammmmllllllllllaga',
+    '.sssssmmmmmmmmmmmmmmmmmmmmagca',
+    '.dddddddddddddddddddddddddaga',
+    '.......spsss......mmmmm...aa',
+    '.......spsss......ddddd',
+    '......spsss',
+    '......spss'
+  ]);
+
+  // --- missile launcher ----------------------------------------
+  gun('rocket', [
+    '........................aaa',
+    '...........dddd.........aaa',
+    '..........dkkkda........aaa',
+    '..ddd......dddd.........llaa',
+    '.dkkmllwwllllllllllllllmmmaga',
+    '.dkkmmmmmmmmmmmmmmmmmmmmmmagg',
+    '.dkkmmaaaaaaaaaaaammmmmmmmagcc',
+    '.dkkmmaggccccccggammmmmmmmagcca',
+    '.dkkmmaggggggggggammmmmmmmagcca',
+    '.dkkmmaaaaaaaaaaaammmmmmmmagcc',
+    '.dkkmmmmmmmmmmmmmmmmmmmmmmagg',
+    '.dkkddddddddddddddddddddmmaga',
+    '..ddk...kspsss..........mmaa',
+    '.........spsss..........aaa',
+    '........spsss...........aaa',
+    '........spss............aaa'
+  ]);
+
+  // --- plasma projector ----------------------------------------
+  gun('flame', [
+    '',
+    '',
+    '.aaaaaa',
+    '..gggg.a..................aaaa',
+    'agggggga..mllwwllllllm...aaaaa',
+    'agccggga..mmmmmmmmmmmmlllaagga',
+    'agccgggdddmmaaaaammmmmmmmaagcc',
+    'kkkkkkkdddmmagggammmmmmmmaagcc',
+    'agccgggdddmmaaaaammmmmmmmaagcc',
+    'agccgggdddmmmmmmmmmmmmmmmaagga',
+    'agccggga..dddddddddddd...aaaaa',
+    'agggggga.....spsss........aaaa',
+    '..gggg.a.....spsss',
+    '.aaaaaa.....spsss',
+    '............spss',
+    '...........spss'
+  ]);
+
+  // --- seeker launcher -----------------------------------------
+  gun('homing', [
+    '.......aaaa',
+    '........cd',
+    '........dd.........lllllllaaa',
+    '......llwwlllllllllmmmmmmmaacc',
+    '.....mkkkkkkkkkkkkkdddddddaaa',
+    '..pppmmmmmmmmmmmmmmm',
+    '.ssssmmmaaaaammmmmmlllllllaaa',
+    '.ssssmmmagggammmmmmmmmmmmmaacc',
+    '.ssssmmmagcgammmmmmdddddddaaa',
+    '.ssssmmmaaaaammmmmmm',
+    '.ddddmmmmmmmmmmmmmmlllllllaaa',
+    '.....mkkkkkkkkkkkkkmmmmmmmaacc',
+    '.....dddddddddddddddddddddaaa',
+    '.........spsss',
+    '.........spsss',
+    '........spsss'
+  ]);
+
+  // --- grenade drum launcher -----------------------------------
+  gun('grenades', [
+    '',
+    '',
+    '...........mmmmmmm',
+    '..........lllllllll',
+    '.........mmaaakkaaam.......a',
+    '......mllmmacakkacamlllllllaaa',
+    '..ppppmmmmmaaakkaaammmkmkmmagca',
+    '.sssssmmmmmkkaaakkmmmmkmkmmagca',
+    '.sssssmmmmmkkacakkmmdddddddaaa',
+    '.sssssmmmmmkkaaakkmm.......a',
+    '.dddddmmmmmaaakkaaam',
+    '........spsssakkacam',
+    '........spsssakkaaa',
+    '.......spsssddddddd',
+    '.......spss',
+    '......spss'
+  ]);
+
+  // --- vehicle cannon ------------------------------------------
+  gun('cannon', [
+    '',
+    '',
+    '.llllllllll...............aaa',
+    'mmmmmmmmmmmm.............aaaaa',
+    'm.ddddddd.mmlllllllllllllagggg',
+    'md.aaaaa.dmmmmmkmmkmmkmmmagccc',
+    'mdagggggadmmmmmkmmkmmkmmmkkkkk',
+    'mdagcccgadmmmmmkmmkmmkmmmagccc',
+    'mdagcccgadmmmmmkmmkmmkmmmagccc',
+    'mdagggggadmmdddddddddddddagggg',
+    'md.aaaaa.dmm.............aaaaa',
+    'm.ddddddd.mm..............aaa',
+    'mmmmmmmmmmmm',
+    'ddddddddddd',
+    '....dpppppd',
+    '....ddddddd'
+  ]);
+
+  const _gunCache = new Map();
+
+  function bakeGun(type, accent, glowOnly){
+    const gn = GUNS[type] || GUNS.pistol;
+    const pal = {};
+    for(const k in GUN_PAL) pal[k] = GUN_PAL[k];
+    pal.a = accent;
+    pal.g = lighten(accent,0.42);
+    pal.c = lighten(accent,0.80);
+    if(glowOnly){
+      for(const k in pal) if(k!=='a' && k!=='g' && k!=='c') pal[k] = null;
+    }
     const w = GUN_W+2, h = GUN_H+2;
     const base = document.createElement('canvas'); base.width=w; base.height=h;
     const bx = base.getContext('2d');
-    bx.translate(1,1);
-    paintGun(bx, type, accent);
-    // silhouette
+    for(let r=0;r<gn.rows.length;r++){
+      const row = gn.rows[r];
+      for(let q=0;q<row.length;q++){
+        const col = pal[row[q]];
+        if(!col) continue;
+        bx.fillStyle = col;
+        bx.fillRect(q+1, r+1, 1, 1);
+      }
+    }
+    if(glowOnly) return base;
+
+    // silhouette -> 8-way outline
     const sil = document.createElement('canvas'); sil.width=w; sil.height=h;
     const sx = sil.getContext('2d');
     sx.drawImage(base,0,0);
     sx.globalCompositeOperation = 'source-in';
     sx.fillStyle = '#05080e';
     sx.fillRect(0,0,w,h);
-    // outline pass
     const out = document.createElement('canvas'); out.width=w; out.height=h;
     const ox = out.getContext('2d');
     for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){
@@ -367,8 +615,20 @@
       ox.drawImage(sil, dx, dy);
     }
     ox.drawImage(base,0,0);
-    _gunCache.set(key,out);
     return out;
+  }
+
+  function gunCanvas(type, accent){
+    const key = type+'|'+accent;
+    let c = _gunCache.get(key);
+    if(!c){ c = bakeGun(type, accent, false); _gunCache.set(key,c); }
+    return c;
+  }
+  function gunGlow(type, accent){
+    const key = 'glow|'+type+'|'+accent;
+    let c = _gunCache.get(key);
+    if(!c){ c = bakeGun(type, accent, true); _gunCache.set(key,c); }
+    return c;
   }
 
   // left/top anchored
@@ -378,11 +638,19 @@
     g.save();
     if(o.alpha!=null) g.globalAlpha *= o.alpha;
     g.translate(Math.round(x), Math.round(y));
-    if(o.flip) { g.translate(c.width*scale,0); g.scale(-1,1); }
+    if(o.flip){ g.translate(c.width*scale,0); g.scale(-1,1); }
     g.drawImage(c, 0, 0, c.width*scale, c.height*scale);
+    // energy pulse on the accent pixels only
+    const pulse = o.pulse==null ? 0.18+Math.sin(A.t*4)*0.12 : o.pulse;
+    if(pulse>0){
+      const gl = gunGlow(type, accent);
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = pulse;
+      g.drawImage(gl, 0, 0, gl.width*scale, gl.height*scale);
+    }
     if(o.flash>0){
       g.globalCompositeOperation = 'lighter';
-      g.globalAlpha = o.flash*0.9;
+      g.globalAlpha = o.flash*0.85;
       g.drawImage(c, 0, 0, c.width*scale, c.height*scale);
     }
     g.restore();
@@ -969,7 +1237,7 @@
     if(!survival){
       // rank star + score odometer
       const pop = 1+A.scoreFlash*0.10;
-      blitEx('star5', px+22, py+24, 2, {rot:A.t*0.6, alpha:0.9});
+      blitEx('star5', px+24, py+27, 2, {rot:A.t*0.6, alpha:0.9});
       g.save();
       g.translate(px+pw-14, py+31);
       g.scale(pop,pop);
@@ -984,7 +1252,7 @@
       odometer(A.coinsShown, px+pw-14, py+62, 12, '#ffc31f', 6, 'rgba(255,200,60,0.12)');
     } else {
       // survival: the centred cluster owns the score, so this panel banks coins
-      blitEx('coin', px+24, py+28, 3, {sx:Math.max(0.12,Math.abs(spin)), variant:coinVariant});
+      blitEx('coin', px+24, py+28, 2, {sx:Math.max(0.12,Math.abs(spin)), variant:coinVariant});
       text(tr('hud.coinsTotal'), px+44, py+22, 8, '#9a8a55');
       odometer(A.coinsShown, px+pw-14, py+36, 18, '#ffc31f', 6, 'rgba(255,200,60,0.12)');
       R(px+10, py+46, pw-20, 1, 'rgba(255,255,255,0.10)');
@@ -1048,6 +1316,26 @@
     const gy = plateY+plateH/2-gunH(gscale)/2+bounce;
     drawGun(inSlug?'cannon':p.weapon, gx, gy, gscale, accent, {flash:A.weaponFlash});
 
+    // muzzle flash when the weapon fires
+    if(A.ammoPop>0.02){
+      const mf = A.ammoPop;
+      const mx = gx+gunW(gscale)-5*gscale, my = gy+gunH(gscale)/2;
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = mf;
+      R(mx, my-2, 6+mf*10, 4, '#ffffff');
+      R(mx+2, my-4, 4+mf*6, 8, accent);
+      R(mx-2, my-6, 3, 12, accent);
+      g.globalAlpha = mf*0.7;
+      R(mx+8, my-8, 2, 4, accent); R(mx+8, my+4, 2, 4, accent);
+      g.restore();
+    }
+
+    // slot readout
+    const slot = weaponList.indexOf(p.weapon);
+    if(!inSlug && slot>=0)
+      text((slot+1)+'/'+weaponList.length, plateX+plateW-5, plateY+plateH-4, 7, 'rgba(255,255,255,0.32)', 'right');
+
     // name + ammo
     const nameX = plateX+plateW+12;
     text(inSlug?tr('vehicle.weapon'):tr(weapon.nameKey), nameX, py+26, 11, accent);
@@ -1075,18 +1363,18 @@
     });
 
     // secondary chips row
-    const chipY = py+63, chipH = 24, chipW = 74;
+    const chipY = py+62, chipH = 26, chipW = 74;
     const chips = [];
     chips.push({icon:'grenade', val:p.grenades, accent:'#9aff8a', active:p.grenades>0});
-    chips.push({icon:'round', val:p.homingMissiles>0?p.homingMissiles:0, accent:'#c26cff', active:p.homingMissiles>0});
+    chips.push({icon:'target', val:p.homingMissiles>0?p.homingMissiles:0, accent:'#c26cff', active:p.homingMissiles>0});
     chips.push({icon:'jetpack', val:p.jetpackT>0?Math.ceil(p.jetpackT):0, accent:'#ffae42', active:p.jetpackT>0});
     for(let i=0;i<chips.length;i++){
       const c = chips[i];
       const cx = px+12+i*(chipW+6);
       chip(cx, chipY, chipW, chipH, c.accent, {active:c.active});
       const bob = c.active ? Math.sin(A.t*4+i)*1.2 : 0;
-      blitEx(c.icon, cx+18, chipY+chipH/2+bob, 2, {alpha:c.active?1:0.3});
-      text(c.active?String(c.val):'--', cx+chipW-8, chipY+16, 10, c.active?'#ffffff':'rgba(255,255,255,0.28)', 'right');
+      blitEx(c.icon, cx+17, chipY+chipH/2+bob, 2, {alpha:c.active?1:0.3});
+      text(c.active?String(c.val):'--', cx+chipW-8, chipY+17, 10, c.active?'#ffffff':'rgba(255,255,255,0.28)', 'right');
       if(c.active && c.icon==='jetpack'){
         R(cx+3, chipY+chipH-3, Math.round((chipW-6)*clamp(p.jetpackT/8,0,1)), 2, '#ffae42');
       }
@@ -1150,7 +1438,7 @@
     g.globalAlpha = io.a;
     panel(px,py,pw,ph, accent, {title: tr('hud.support'), side:'right', glow:0.25});
     // portrait
-    const portX = px+12, portY = py+12, ps = 34;
+    const portX = px+12, portY = py+9, ps = 40;
     R(portX+2,portY+3,ps,ps,'rgba(0,0,0,0.5)');
     R(portX,portY,ps,ps,'rgba(40,20,70,0.95)');
     g.strokeStyle='rgba(0,0,0,0.85)'; g.lineWidth=2; g.strokeRect(portX-1,portY-1,ps+2,ps+2);
@@ -1194,10 +1482,13 @@
     const hpW = Math.ceil(textW(hpStr,8));
     text(hpStr, px+pw-16, py+23, 8, 'rgba(255,255,255,0.6)', 'right');
     const phases = 3;
-    const pipRight = px+pw-16-hpW-12;
+    const pipRight = px+pw-16-hpW-14;
     for(let i=0;i<phases;i++){
       const on = ratio > i/phases;
-      R(pipRight-(phases-i)*12, py+16, 8, 6, on?accent:'rgba(255,255,255,0.15)');
+      blitEx('core', pipRight-(phases-i)*13, py+19, 1, {
+        alpha: on?1:0.22,
+        variant: on ? '' : 'A:#5a6474,W:#6f7a8c,C:#8b95a6'
+      });
     }
     bar(px+42, py+28, pw-56, 12, ratio, accent, {
       segments: 20, ghost: A.bossGhost, ghostColor:'rgba(255,220,190,0.55)',
@@ -1289,8 +1580,8 @@
       R(-wdt/2-16, 6, wdt+32, 2, tier.c);
       g.globalAlpha = a;
       text(label+'  x'+G.survStreak, 0, 0, 15, tier.c, 'center');
-      blitEx('star', -wdt/2-26, -5, 2, {rot:A.t*4, alpha:a});
-      blitEx('star', wdt/2+26, -5, 2, {rot:-A.t*4, alpha:a});
+      blitEx('bolt', -wdt/2-26, -5, 2, {alpha:a, sx:1+Math.sin(A.t*9)*0.12, sy:1+Math.sin(A.t*9)*0.12});
+      blitEx('bolt', wdt/2+26, -5, 2, {alpha:a, sx:-(1+Math.sin(A.t*9+1)*0.12), sy:1+Math.sin(A.t*9+1)*0.12});
       g.restore();
     }
 
@@ -1430,15 +1721,15 @@
     let y = (G.combo.t>0 && G.combo.n>=2) ? 146 : 108;
     for(let i=0;i<items.length;i++){
       const it = items[i];
-      const w = 34+Math.ceil(textW(it.label,9));
+      const w = 38+Math.ceil(textW(it.label,9));
       const x = VW-16-w;
       const pulse = 0.75+Math.abs(Math.sin(A.t*4+i))*0.25;
       g.save(); g.globalAlpha = pulse;
-      chip(x, y, w, 26, it.c, {active:true});
-      blitEx(it.icon, x+17, y+13, 2, {});
-      text(it.label, x+30, y+17, 9, it.c);
+      chip(x, y, w, 28, it.c, {active:true});
+      blitEx(it.icon, x+18, y+14, 2, {});
+      text(it.label, x+32, y+18, 9, it.c);
       g.restore();
-      y += 32;
+      y += 34;
     }
   }
 
@@ -1932,6 +2223,7 @@
     }
     A.weaponFlash = Math.max(0, A.weaponFlash-dt*3);
     A.weaponBounce = Math.max(0, A.weaponBounce-dt*3.4);
+    A.ammoPop = Math.max(0, A.ammoPop-dt*4.5);
 
     // ammo ghost
     const p = G.player;
@@ -2101,10 +2393,10 @@
   });
   btn('btnFire', ()=>{
     const p = G.player;
+    A.ammoPop = 1;
     if(p.weapon==='pistol'){ G.score += 25; return; }
     const w = WEAPONS[p.weapon];
     p.ammo = Math.max(0, p.ammo-Math.max(1, Math.round(w.ammo*0.12)));
-    A.ammoPop = 1;
     G.score += 75;
   });
   btn('btnScore', ()=>{ G.score += 1250+Math.floor(Math.random()*3000); G.survScorePulse = 1; });
@@ -2188,6 +2480,10 @@
     }
   });
   canvas.addEventListener('click', function(){ if(G.showHelp){ G.showHelp = false; } });
+
+  // expose the art tables for tooling / inspection
+  window.HUDArt = { SPR:SPR, GUNS:GUNS, GUN_W:GUN_W, GUN_H:GUN_H,
+    spriteCanvas:spriteCanvas, gunCanvas:gunCanvas, gunGlow:gunGlow };
 
   // boot
   if(!validateSprites()) console.warn('[hud] sprite validation failed — see errors above');

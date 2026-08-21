@@ -46,9 +46,9 @@ optional keycap PNGs in `assets/ui/`.
 
 | System | Where | Notes |
 | --- | --- | --- |
-| Pixel sprites | `spr()` / `blit()` / `blitEx()` | String pixel-maps + palette; every sprite is rasterised once per scale/variant into an offscreen canvas and cached. Row widths are validated on boot (`validateSprites()`). |
+| Pixel sprites | `spr()` / `blit()` / `blitEx()` | String pixel-maps + palette; rows are auto-padded so a short row can never corrupt a map, and every sprite is rasterised once per scale/variant into a cached offscreen canvas. `validateSprites()` reports any ragged map on boot. 15 icons: heart, coin, skull, star, star5, cat, shield, jetpack, grenade, round, lock, chev, target, bolt, core. |
 | Palette swaps | `variant:'R:#fff,H:#fff'` | Per-character colour overrides — used for dead hearts, coin edge-shading, tinted chevrons. |
-| Weapon icons | `paintGun()` / `gunCanvas()` | Guns are painted from flat rects, then a 1px dark outline is baked from the silhouette (8-way offset composite) and cached per `type+accent`. |
+| Weapon icons | `gun()` / `bakeGun()` | Eight sci-fi weapons hand-mapped on a 32x16 grid (`energy sidearm, plasma repeater, scatter blaster, missile launcher, plasma projector, seeker launcher, grenade drum launcher, vehicle cannon`). The palette carries a per-weapon accent injected at bake time — `a` accent, `g` = accent+42% white, `c` = accent+80% — so one map serves every colour. A 1px outline is baked from the silhouette (8-way offset composite) and an accent-only copy is kept for the additive energy pulse. Everything is cached per `type+accent`. |
 | Chrome | `panel()`, `bar()`, `chip()`, `keyCap()` | Notched corners, gradient body, scanline pattern, accent spine, corner brackets, optional animated hazard stripes and title tab. |
 | Numbers | `odometer()` | True odometer: each digit column is clipped and scrolls when the digits below it wrap. |
 
@@ -59,7 +59,8 @@ breaking-heart ghosts · weapon-switch flash + bounce · low-ammo blink ·
 panel slide-ins on boot (staggered `intro()` delays) · combo pop ·
 typewriter chat with caret · boss hazard stripes and glitch title card ·
 wave-banner slam with shock ring · streak pop + tiers · last-life pulse ·
-hit-stop screen shake · desert parallax, blowing sand, heat haze.
+hit-stop screen shake · muzzle flash on the weapon icon · pulsing weapon
+energy cells · desert parallax, blowing sand, heat haze.
 
 ## State
 
